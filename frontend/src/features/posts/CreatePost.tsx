@@ -1,0 +1,1 @@
+export default function CreatePost(){return <><h1>Create food post</h1><p>TODO: connect validated form to authenticated POST /posts.</p><form><label>Title <input required /></label><label>Building <input required /></label><label>Estimated servings <input type="number" min="0"/></label><button disabled type="button">Publish (not connected)</button></form></>;}
