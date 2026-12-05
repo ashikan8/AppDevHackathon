@@ -1,18 +1,28 @@
 CREATE TABLE organizations (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
- name TEXT NOT NULL
+ name TEXT NOT NULL,
+ description TEXT NOT NULL DEFAULT '',
+ join_policy TEXT NOT NULL DEFAULT 'open' CHECK (join_policy IN ('open','invite')),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX organizations_name_key ON organizations (lower(name));
 CREATE TABLE users (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
  email TEXT UNIQUE NOT NULL,
- display_name TEXT NOT NULL
+ display_name TEXT NOT NULL,
+ password_hash TEXT NOT NULL,
+ -- Bumped on password change / "log out everywhere"; tokens carrying an older value are rejected.
+ token_version INTEGER NOT NULL DEFAULT 0,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE TABLE organization_members (
- organization_id UUID REFERENCES organizations(id),
- user_id UUID REFERENCES users(id),
+ organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
+ user_id UUID REFERENCES users(id) ON DELETE CASCADE,
  role TEXT NOT NULL CHECK (role IN ('member','officer')),
+ joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
  PRIMARY KEY (organization_id,user_id)
 );
+CREATE INDEX organization_members_user_idx ON organization_members(user_id);
 CREATE TABLE posts (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
  organization_id UUID NOT NULL REFERENCES organizations(id),
