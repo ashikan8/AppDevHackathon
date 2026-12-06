@@ -2,6 +2,9 @@ from uuid import UUID
 from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+from fastapi import Depends
+from app.database import get_connection
+
 router = APIRouter(tags=["availability"])
 
 class AvailabilityUpdate(BaseModel):
