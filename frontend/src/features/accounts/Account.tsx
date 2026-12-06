@@ -1,3 +1,4 @@
+import './accounts.css';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, json } from '../../lib/api';
@@ -17,7 +18,7 @@ export default function Account() {
   try { await action(); setMsg(success); } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong'); }
  }
 
- return <>
+ return <div className="accounts-page">
   <h1>Account</h1>
   <article>
    <h2>{user.display_name}</h2><small>{user.email}</small>
@@ -47,7 +48,7 @@ export default function Account() {
     <button onClick={() => run(async () => { await api('/auth/logout-all', { method: 'POST' }); logout(); }, '')}>Log out everywhere</button></p>
   </article>
   {msg && <p role="status">{msg}</p>}{error && <p role="alert" className="error">{error}</p>}
- </>;
+ </div>;
 }
 
 function CreateOrganization({ onCreated }: { onCreated: (id: string) => void }) {

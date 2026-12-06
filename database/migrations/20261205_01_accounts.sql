@@ -1,6 +1,6 @@
--- Brings a database created from the original skeleton schema up to the accounts/auth schema.
--- Fresh Docker volumes already get this from schema.sql; run this only on an existing volume:
---   docker compose exec -T db psql -U terpbites -d terpbites < database/migrations/001_accounts_auth.sql
+-- Accounts/auth (Person 2). Run after database/schema.sql; safe to run more than once.
+--   docker compose exec -T db psql -U terpbites -d terpbites < database/migrations/20261205_01_accounts.sql
+-- Adds password hashes + token versions to users, org details/join policy, and member timestamps.
 BEGIN;
 ALTER TABLE organizations
   ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '',

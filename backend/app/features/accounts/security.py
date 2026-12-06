@@ -5,7 +5,7 @@ from uuid import UUID
 import jwt
 from pwdlib import PasswordHash
 
-from ...config import settings
+from .settings import auth_settings as settings
 
 ALGORITHM = "HS256"
 _hasher = PasswordHash.recommended()  # Argon2id

@@ -1,3 +1,4 @@
+import './accounts.css';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from './auth';

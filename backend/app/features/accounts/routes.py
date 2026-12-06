@@ -4,8 +4,8 @@ import psycopg
 from fastapi import APIRouter, HTTPException, Response, status
 from psycopg.rows import dict_row
 
-from ...config import settings
-from .deps import CurrentUser, Db, OptionalUser, get_role, require_officer
+from .settings import auth_settings as settings
+from .dependencies import CurrentActor, Db, OptionalActor, get_role, require_officer
 from .schemas import (LoginRequest, Me, MemberAdd, MemberRead, OrganizationCreate, OrganizationRead,
                       OrganizationUpdate, PasswordChange, ProfileUpdate, RegisterRequest, RoleUpdate,
                       TokenResponse)
@@ -98,9 +98,9 @@ def login(body: LoginRequest, conn: Db):
 
 
 @router.post("/auth/logout-all", status_code=204)
-def logout_everywhere(user: CurrentUser, conn: Db):
+def logout_everywhere(user: CurrentActor, conn: Db):
     """Invalidate every token issued so far for this account. (Normal logout = forget the token client-side.)"""
-    conn.execute("UPDATE users SET token_version = token_version + 1 WHERE id = %s", (user.id,))
+    conn.execute("UPDATE users SET token_version = token_version + 1 WHERE id = %s", (user.user_id,))
     conn.commit()
     return Response(status_code=204)
 
@@ -108,37 +108,37 @@ def logout_everywhere(user: CurrentUser, conn: Db):
 # ---------- own account ----------
 
 @router.get("/accounts/me", response_model=Me)
-def current_user(user: CurrentUser, conn: Db):
-    return _load_me(conn, user.id)
+def current_user(user: CurrentActor, conn: Db):
+    return _load_me(conn, user.user_id)
 
 
 @router.patch("/accounts/me", response_model=Me)
-def update_profile(body: ProfileUpdate, user: CurrentUser, conn: Db):
+def update_profile(body: ProfileUpdate, user: CurrentActor, conn: Db):
     name = body.display_name.strip()
     if not name:
         raise HTTPException(422, "Display name cannot be blank")
-    conn.execute("UPDATE users SET display_name = %s WHERE id = %s", (name, user.id))
+    conn.execute("UPDATE users SET display_name = %s WHERE id = %s", (name, user.user_id))
     conn.commit()
-    return _load_me(conn, user.id)
+    return _load_me(conn, user.user_id)
 
 
 @router.post("/accounts/me/password", response_model=TokenResponse)
-def change_password(body: PasswordChange, user: CurrentUser, conn: Db):
+def change_password(body: PasswordChange, user: CurrentActor, conn: Db):
     """Changes the password, signs out other sessions, and returns a fresh token for this one."""
-    current_hash = conn.execute("SELECT password_hash FROM users WHERE id = %s", (user.id,)).fetchone()[0]
+    current_hash = conn.execute("SELECT password_hash FROM users WHERE id = %s", (user.user_id,)).fetchone()[0]
     if not verify_password(body.current_password, current_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
     version = conn.execute(
         "UPDATE users SET password_hash = %s, token_version = token_version + 1 WHERE id = %s RETURNING token_version",
-        (hash_password(body.new_password), user.id)).fetchone()[0]
+        (hash_password(body.new_password), user.user_id)).fetchone()[0]
     conn.commit()
-    return _token_response(conn, user.id, version)
+    return _token_response(conn, user.user_id, version)
 
 
 # ---------- organizations ----------
 
 @router.get("/organizations", response_model=list[OrganizationRead])
-def list_organizations(user: OptionalUser, conn: Db, q: str | None = None):
+def list_organizations(user: OptionalActor, conn: Db, q: str | None = None):
     with conn.cursor(row_factory=dict_row) as cur:
         rows = cur.execute(
             """SELECT o.id, o.name, o.description, o.join_policy, o.created_at,
@@ -147,12 +147,12 @@ def list_organizations(user: OptionalUser, conn: Db, q: str | None = None):
                FROM organizations o
                WHERE %s::text IS NULL OR o.name ILIKE '%%' || %s || '%%'
                ORDER BY o.name LIMIT 200""",
-            (user.id if user else None, q, q)).fetchall()
+            (user.user_id if user else None, q, q)).fetchall()
     return [OrganizationRead(**r) for r in rows]
 
 
 @router.post("/organizations", response_model=OrganizationRead, status_code=201)
-def create_organization(body: OrganizationCreate, user: CurrentUser, conn: Db):
+def create_organization(body: OrganizationCreate, user: CurrentActor, conn: Db):
     """Any signed-in user can register an organization and becomes its first officer."""
     try:
         org_id = conn.execute(
@@ -162,20 +162,20 @@ def create_organization(body: OrganizationCreate, user: CurrentUser, conn: Db):
         conn.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "An organization with this name already exists")
     conn.execute("INSERT INTO organization_members (organization_id, user_id, role) VALUES (%s, %s, 'officer')",
-                 (org_id, user.id))
+                 (org_id, user.user_id))
     conn.commit()
-    return _get_org(conn, org_id, user.id)
+    return _get_org(conn, org_id, user.user_id)
 
 
 @router.get("/organizations/{organization_id}", response_model=OrganizationRead)
-def get_organization(organization_id: UUID, user: OptionalUser, conn: Db):
-    return _get_org(conn, organization_id, user.id if user else None)
+def get_organization(organization_id: UUID, user: OptionalActor, conn: Db):
+    return _get_org(conn, organization_id, user.user_id if user else None)
 
 
 @router.patch("/organizations/{organization_id}", response_model=OrganizationRead)
-def update_organization(organization_id: UUID, body: OrganizationUpdate, user: CurrentUser, conn: Db):
-    _get_org(conn, organization_id, user.id)  # 404 first
-    require_officer(conn, user, organization_id)
+def update_organization(organization_id: UUID, body: OrganizationUpdate, user: CurrentActor, conn: Db):
+    _get_org(conn, organization_id, user.user_id)  # 404 first
+    require_officer(user, organization_id, conn)
     fields = body.model_dump(exclude_unset=True, exclude_none=True)
     if fields:
         sets = ", ".join(f"{k} = %s" for k in fields)  # keys come from the schema, not the client
@@ -186,36 +186,36 @@ def update_organization(organization_id: UUID, body: OrganizationUpdate, user: C
             conn.rollback()
             raise HTTPException(status.HTTP_409_CONFLICT, "An organization with this name already exists")
         conn.commit()
-    return _get_org(conn, organization_id, user.id)
+    return _get_org(conn, organization_id, user.user_id)
 
 
 # ---------- memberships ----------
 
 @router.post("/organizations/{organization_id}/join", response_model=OrganizationRead)
-def join_organization(organization_id: UUID, user: CurrentUser, conn: Db):
-    org = _get_org(conn, organization_id, user.id)
+def join_organization(organization_id: UUID, user: CurrentActor, conn: Db):
+    org = _get_org(conn, organization_id, user.user_id)
     if org.my_role is None:
         if org.join_policy != "open":
             raise HTTPException(status.HTTP_403_FORBIDDEN, "This organization is invite-only; ask an officer to add you")
         conn.execute("""INSERT INTO organization_members (organization_id, user_id, role)
-                        VALUES (%s, %s, 'member') ON CONFLICT DO NOTHING""", (organization_id, user.id))
+                        VALUES (%s, %s, 'member') ON CONFLICT DO NOTHING""", (organization_id, user.user_id))
         conn.commit()
-    return _get_org(conn, organization_id, user.id)
+    return _get_org(conn, organization_id, user.user_id)
 
 
 @router.get("/organizations/{organization_id}/members", response_model=list[MemberRead])
-def list_members(organization_id: UUID, user: CurrentUser, conn: Db):
+def list_members(organization_id: UUID, user: CurrentActor, conn: Db):
     """Officers only: the roster includes members' emails."""
-    _get_org(conn, organization_id, user.id)
-    require_officer(conn, user, organization_id)
+    _get_org(conn, organization_id, user.user_id)
+    require_officer(user, organization_id, conn)
     return _list_members(conn, organization_id)
 
 
 @router.post("/organizations/{organization_id}/members", response_model=list[MemberRead], status_code=201)
-def add_member(organization_id: UUID, body: MemberAdd, user: CurrentUser, conn: Db):
+def add_member(organization_id: UUID, body: MemberAdd, user: CurrentActor, conn: Db):
     """Officers add an existing account by email (works for invite-only orgs too)."""
-    _get_org(conn, organization_id, user.id)
-    require_officer(conn, user, organization_id)
+    _get_org(conn, organization_id, user.user_id)
+    require_officer(user, organization_id, conn)
     target = conn.execute("SELECT id FROM users WHERE email = %s", (body.email.lower(),)).fetchone()
     if target is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No TerpBites account uses that email yet")
@@ -228,9 +228,9 @@ def add_member(organization_id: UUID, body: MemberAdd, user: CurrentUser, conn: 
 
 
 @router.patch("/organizations/{organization_id}/members/{user_id}", response_model=list[MemberRead])
-def change_role(organization_id: UUID, user_id: UUID, body: RoleUpdate, user: CurrentUser, conn: Db):
-    _get_org(conn, organization_id, user.id)
-    require_officer(conn, user, organization_id)
+def change_role(organization_id: UUID, user_id: UUID, body: RoleUpdate, user: CurrentActor, conn: Db):
+    _get_org(conn, organization_id, user.user_id)
+    require_officer(user, organization_id, conn)
     current = get_role(conn, user_id, organization_id)
     if current is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "That user is not a member")
@@ -243,11 +243,11 @@ def change_role(organization_id: UUID, user_id: UUID, body: RoleUpdate, user: Cu
 
 
 @router.delete("/organizations/{organization_id}/members/{user_id}", status_code=204)
-def remove_member(organization_id: UUID, user_id: UUID, user: CurrentUser, conn: Db):
+def remove_member(organization_id: UUID, user_id: UUID, user: CurrentActor, conn: Db):
     """Officers can remove anyone; anyone can remove themselves (leave)."""
-    _get_org(conn, organization_id, user.id)
-    if user_id != user.id:
-        require_officer(conn, user, organization_id)
+    _get_org(conn, organization_id, user.user_id)
+    if user_id != user.user_id:
+        require_officer(user, organization_id, conn)
     current = get_role(conn, user_id, organization_id)
     if current is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "That user is not a member")

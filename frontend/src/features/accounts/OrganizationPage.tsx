@@ -1,3 +1,4 @@
+import './accounts.css';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, json } from '../../lib/api';
@@ -29,7 +30,7 @@ export default function OrganizationPage() {
 
  if (notFound) return <p>Organization not found. <Link to="/account">Back</Link></p>;
  if (!org) return <p>Loading…</p>;
- return <>
+ return <div className="accounts-page">
   <h1>{org.name}</h1>
   <p>{org.description}</p>
   <small>{org.member_count} members · {org.join_policy === 'open' ? 'open to join' : 'invite only'}</small>
@@ -41,7 +42,7 @@ export default function OrganizationPage() {
    {user && org.my_role && <>You are a{org.my_role === 'officer' ? 'n officer' : ' member'}. <button onClick={() => confirm('Leave ' + org.name + '?') && act(() => api(`/organizations/${id}/members/${user.id}`, { method: 'DELETE' }))}>Leave</button></>}
   </p>
   {isOfficer && <OfficerTools org={org} members={members} me={user!.id} act={act} />}
- </>;
+ </div>;
 }
 
 function OfficerTools({ org, members, me, act }: { org: Organization; members: Member[]; me: string; act: (fn: () => Promise<unknown>) => Promise<void> }) {

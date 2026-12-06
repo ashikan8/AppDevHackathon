@@ -40,24 +40,27 @@ An organization always keeps at least one officer (last officer can't be demoted
 Try them at http://localhost:8000/docs — click **Authorize** and paste an `access_token`.
 
 ## Using auth in your feature (backend)
+The published interface in `backend/app/features/accounts/dependencies.py` keeps the skeleton's signatures:
 ```python
-from ..accounts.deps import CurrentUser, OptionalUser, Db, require_officer, require_post_officer, member_org_ids
+from fastapi import Depends
+from ..accounts.dependencies import Actor, require_actor, require_officer, require_post_officer, optional_actor, member_org_ids
 
 @router.post("/posts", status_code=201)
-def create_post(post: PostCreate, user: CurrentUser, conn: Db):
-    require_officer(conn, user, post.organization_id)     # 403 if not an officer of that org
-    # created_by = user.id   <- never take a user id from the request body
+def create_post(post: PostCreate, actor: Actor = Depends(require_actor)):
+    require_officer(actor, post.organization_id)          # 403 if not an officer of that org
+    # created_by = actor.user_id   <- never take a user id from the request body
 
 @router.patch("/posts/{post_id}/availability")
-def update_availability(post_id: UUID, body: AvailabilityUpdate, user: CurrentUser, conn: Db):
-    require_post_officer(conn, user, post_id)             # 404 if no post, 403 if not its org's officer
+def update_availability(post_id: UUID, body: AvailabilityUpdate, actor: Actor = Depends(require_actor)):
+    require_post_officer(actor, post_id)                  # 404 if no post, 403 if not its org's officer
 
 @router.get("/posts")
-def list_posts(user: OptionalUser, conn: Db):
-    orgs = member_org_ids(conn, user.id) if user else set()   # who may see members-only posts
+def list_posts(actor: Actor | None = Depends(optional_actor)):
+    orgs = member_org_ids(actor)                          # who may see members-only posts (empty if signed out)
 ```
-- `CurrentUser` → 401 if not signed in. `OptionalUser` → `None` when signed out (401 only for a bad token).
-- Writes in your route need `conn.commit()` before returning.
+- `require_actor` → 401 if not signed in. `optional_actor` → `None` when signed out (401 only for a bad token).
+- Every helper takes an optional `conn=` to reuse your request's DB connection; without it, it opens its own.
+- In tests, skip real login with `app.dependency_overrides[require_actor] = lambda: Actor(user_id=some_uuid)`.
 
 ## Using auth in your feature (frontend)
 ```tsx
@@ -71,11 +74,13 @@ const { user, officerOrgs, isOfficerOf, isMemberOf } = useAuth();
 Route guards in `App.tsx`: `/dashboard` and `/posts/create` need an officer; `/account` and `/preferences` need sign-in. Guards are UX only — the API is the real check.
 
 ## Database
-`database/schema.sql` adds `users.password_hash`, `users.token_version`, org `description`/`join_policy`, and timestamps.
-If your Docker volume was created from the old skeleton schema, either reset it (`docker compose down -v && docker compose up -d`) or run:
+`schema.sql` is unchanged. Accounts needs `database/migrations/20261205_01_accounts.sql`, which adds
+`users.password_hash`, `users.token_version`, org `description`/`join_policy`, and timestamps.
+Run it once on your local database (safe to re-run):
 ```sh
-docker compose exec -T db psql -U terpbites -d terpbites < database/migrations/001_accounts_auth.sql
+docker compose exec -T db psql -U terpbites -d terpbites < database/migrations/20261205_01_accounts.sql
 ```
+Without it, sign-up fails with a "column password_hash does not exist" error.
 
 ## Tests
 ```sh
@@ -83,7 +88,7 @@ cd backend
 pip install -r requirements-dev.txt
 TEST_DATABASE_URL=postgresql://terpbites:localdev@localhost:5432/terpbites_test pytest
 ```
-The test database is **wiped** each run — create a separate one (`docker compose exec db createdb -U terpbites terpbites_test`).
+Tests build the database from `schema.sql` plus every file in `database/migrations/`. The test database is **wiped** each run — create a separate one (`docker compose exec db createdb -U terpbites terpbites_test`).
 
 ## Not done yet / ideas
 - No email verification or password-reset email (needs an email provider).

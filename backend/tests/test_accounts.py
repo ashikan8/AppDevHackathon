@@ -126,3 +126,25 @@ def test_last_officer_protected(client):
     assert client.delete(f"/api/organizations/{org_id}/members/{b['user']['id']}",
                          headers=auth(b["access_token"])).status_code == 204
     assert client.get("/api/organizations/00000000-0000-0000-0000-000000000000").status_code == 404
+
+
+def test_published_dependency_interface(client):
+    """The Actor / require_actor / require_officer contract other features build on."""
+    from uuid import UUID
+    import pytest
+    from fastapi import HTTPException
+    from app.features.accounts.dependencies import Actor, require_officer, member_org_ids, require_member
+
+    a = register(client)
+    alice = Actor(user_id=UUID(a["user"]["id"]))
+    bob_data = register(client, email="bob@umd.edu", name="Bob")
+    bob = Actor(user_id=UUID(bob_data["user"]["id"]))
+    org_id = UUID(client.post("/api/organizations", headers=auth(a["access_token"]), json={"name": "Club"}).json()["id"])
+    client.post(f"/api/organizations/{org_id}/join", headers=auth(bob_data["access_token"]))
+
+    require_officer(alice, org_id)  # no conn: opens its own connection
+    with pytest.raises(HTTPException) as e:
+        require_officer(bob, org_id)
+    assert e.value.status_code == 403
+    assert require_member(bob, org_id) == "member"
+    assert member_org_ids(bob) == {org_id} and member_org_ids(None) == set()
