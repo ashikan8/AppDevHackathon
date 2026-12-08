@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../lib/api';
-import { CAMPUS_BUILDINGS } from '../map/campusBuildings';
+import { ALERT_BUILDING_NAMES } from '../map/campusBuildings';
 import { isVisiblePublicPost, usePublicPosts } from '../map/usePublicPosts';
 import { DEFAULT_PREFERENCES, explainAlert, type AlertPreferences } from './matching';
 import './notifications.css';
@@ -107,9 +107,9 @@ export default function Preferences() {
       <legend>Buildings</legend>
       <small>Leave all unchecked to hear about food anywhere on campus.</small>
       <div className="tb-alerts-grid">
-        {CAMPUS_BUILDINGS.map(b => <label key={b.name}>
-          <input type="checkbox" checked={prefs.buildings.some(x => x.toLowerCase() === b.name.toLowerCase())}
-            onChange={() => set('buildings', toggle(prefs.buildings, b.name))} /> {b.name}
+        {ALERT_BUILDING_NAMES.map(name => <label key={name}>
+          <input type="checkbox" checked={prefs.buildings.some(x => x.toLowerCase() === name.toLowerCase())}
+            onChange={() => set('buildings', toggle(prefs.buildings, name))} /> {name}
         </label>)}
       </div>
     </fieldset>

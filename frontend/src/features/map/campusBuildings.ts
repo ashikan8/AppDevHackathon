@@ -10,7 +10,7 @@ export const CAMPUS_BUILDINGS: CampusBuilding[] = [
   { name: 'Hornbake Library', short: 'Hornbake', latitude: 38.9882, longitude: -76.9416 },
   { name: 'Iribe Center', short: 'Iribe', latitude: 38.9891, longitude: -76.9365 },
   { name: 'A.V. Williams Building', short: 'AVW', latitude: 38.9908, longitude: -76.9368 },
-  { name: 'Kim Engineering Building', short: 'Kim', latitude: 38.9908, longitude: -76.9383 },
+  { name: 'Jeong H. Kim Engineering Building', short: 'Kim', latitude: 38.9908, longitude: -76.9383 },
   { name: 'Physical Sciences Complex', short: 'PSC', latitude: 38.9909, longitude: -76.9398 },
   { name: 'Edward St. John Learning Center', short: 'ESJ', latitude: 38.9868, longitude: -76.9418 },
   { name: 'Memorial Chapel', short: 'Chapel', latitude: 38.9845, longitude: -76.9405 },
@@ -23,6 +23,14 @@ export const CAMPUS_BUILDINGS: CampusBuilding[] = [
   { name: 'Eppley Recreation Center', short: 'ERC', latitude: 38.9937, longitude: -76.9449 },
   { name: 'Xfinity Center', short: 'Xfinity', latitude: 38.9955, longitude: -76.9417 },
 ];
+
+// Buildings Person 1's post form offers (features/posts/campus.ts) that have no map
+// coordinates here yet. Students can still pick them for alerts; posts there are
+// listed under "Location not on the map" until coordinates are added.
+export const UNMAPPED_BUILDING_NAMES = ['Reckord Armory', 'Cole Field House', 'Jimenez Hall', 'Chemistry Building'];
+
+/** Every building a student can choose for alerts, mapped ones first. */
+export const ALERT_BUILDING_NAMES = [...CAMPUS_BUILDINGS.map(b => b.name), ...UNMAPPED_BUILDING_NAMES];
 
 const byName = new Map(CAMPUS_BUILDINGS.map(b => [b.name.toLowerCase(), b]));
 const byShort = new Map(CAMPUS_BUILDINGS.map(b => [b.short.toLowerCase(), b]));

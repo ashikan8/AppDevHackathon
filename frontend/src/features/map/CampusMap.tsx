@@ -53,13 +53,13 @@ function PostDetail({ item, now, me, onClose }: { item: Located; now: number; me
   const { post } = item;
   const osm = `https://www.openstreetmap.org/?mlat=${item.lat}&mlon=${item.lng}#map=18/${item.lat}/${item.lng}`;
   const dist = distanceTo(me, item);
-  return <aside className="tb-map-detail" aria-live="polite">
-    <button className="tb-map-close" onClick={onClose} aria-label="Close details">×</button>
+  return <aside className="tb-fm-detail" aria-live="polite">
+    <button className="tb-fm-close" onClick={onClose} aria-label="Close details">×</button>
     <small>{post.organization_name} · {post.post_type === 'event' ? 'Event' : 'Leftovers'}</small>
     <h2>{post.title}</h2>
     <p>{post.building}{post.room ? `, ${post.room}` : ''}{item.approximate && <em> (pin placed at building, approximate)</em>}</p>
     <p>
-      <span className={`tb-map-badge tb-map-${post.availability}`}>{post.availability === 'low' ? 'Running low' : 'Available'}</span>{' '}
+      <span className={`tb-fm-badge tb-fm-${post.availability}`}>{post.availability === 'low' ? 'Running low' : 'Available'}</span>{' '}
       {isUpcoming(post, now) ? `Starts ${timeFmt(post.starts_at)}` : `Until ${timeFmt(post.expires_at)}`}
       {dist !== null && <> · {walkLabel(dist)}</>}
     </p>
@@ -70,13 +70,13 @@ function PostDetail({ item, now, me, onClose }: { item: Located; now: number; me
 }
 
 function LocationMessage({ status, me }: { status: string; me: UserPosition | null }) {
-  if (status === 'locating') return <p className="tb-map-hint" role="status">Finding your location…</p>;
-  if (status === 'denied') return <p className="tb-map-hint" role="status">Location is blocked for this site in your browser. To use it, allow location in your browser's site settings, then press "Show my location" again.</p>;
-  if (status === 'unavailable') return <p className="tb-map-hint" role="status">This browser can't share a location.</p>;
-  if (status === 'error') return <p className="tb-map-hint" role="status">Couldn't get your location right now. Try again in a moment.</p>;
+  if (status === 'locating') return <p className="tb-fm-hint" role="status">Finding your location…</p>;
+  if (status === 'denied') return <p className="tb-fm-hint" role="status">Location is blocked for this site in your browser. To use it, allow location in your browser's site settings, then press "Show my location" again.</p>;
+  if (status === 'unavailable') return <p className="tb-fm-hint" role="status">This browser can't share a location.</p>;
+  if (status === 'error') return <p className="tb-fm-hint" role="status">Couldn't get your location right now. Try again in a moment.</p>;
   if (status === 'on' && me && !inCampusBounds(me.lat, me.lng)) {
     const km = distanceMeters(me, { lat: 38.986, lng: -76.943 }) / 1000;
-    return <p className="tb-map-hint" role="status">You're about {km < 10 ? km.toFixed(1) : Math.round(km)} km from campus, outside this map. Walking times are still shown.</p>;
+    return <p className="tb-fm-hint" role="status">You're about {km < 10 ? km.toFixed(1) : Math.round(km)} km from campus, outside this map. Walking times are still shown.</p>;
   }
   return null;
 }
@@ -112,23 +112,23 @@ export default function CampusMap() {
   return <div className="tb-map">
     {showPrompt && <LocationConsent onAllow={allow} onDecline={decline} />}
     <h1>Campus map</h1>
-    {source === 'demo' && <p className="tb-map-notice" role="status">
+    {source === 'demo' && <p className="tb-fm-notice" role="status">
       Demo data — these are invented listings, not real food.{error && <> The posts API isn't reachable yet ({error}).</>}
     </p>}
     {source === 'loading' && <p role="status">Loading food posts…</p>}
 
-    <div className="tb-map-toolbar">
+    <div className="tb-fm-toolbar">
       <label><input type="checkbox" checked={showUpcoming} onChange={e => setShowUpcoming(e.target.checked)} /> Show upcoming events</label>
       {status === 'on' || status === 'locating'
         ? <button onClick={() => setConsent('declined')}>Hide my location</button>
         : <button onClick={() => setPromptOpen(true)}>📍 Show my location</button>}
     </div>
     <LocationMessage status={status} me={position} />
-    <div className="tb-map-legend">
-      <span><i className="tb-dot tb-map-available" /> Available</span>
-      <span><i className="tb-dot tb-map-low" /> Running low</span>
-      <span><i className="tb-dot tb-dot-upcoming" /> Upcoming</span>
-      {meOnCampus && <span><i className="tb-dot tb-dot-me" /> You</span>}
+    <div className="tb-fm-legend">
+      <span><i className="tb-fm-dot tb-fm-available" /> Available</span>
+      <span><i className="tb-fm-dot tb-fm-low" /> Running low</span>
+      <span><i className="tb-fm-dot tb-fm-dot-upcoming" /> Upcoming</span>
+      {meOnCampus && <span><i className="tb-fm-dot tb-fm-dot-me" /> You</span>}
     </div>
 
     <TileMap label={`Map of the UMD campus with ${located.length} food posts`} focus={focus} onTilesFailed={setTilesFailed}
@@ -136,23 +136,23 @@ export default function CampusMap() {
       overlay={selected && <PostDetail item={selected} now={now} me={position} onClose={() => setSelectedId(null)} />}>
       {(project, view, wasDrag) => <>
         {tilesFailed && CAMPUS_BUILDINGS.map(b => { const { x, y } = project(b.latitude, b.longitude);
-          return <g key={b.name}><rect x={x - 6} y={y - 6} width={12} height={12} rx={2} className="tb-map-building" />
-            <text x={x + 9} y={y + 4} className="tb-map-building-label">{b.short}</text></g>; })}
+          return <g key={b.name}><rect x={x - 6} y={y - 6} width={12} height={12} rx={2} className="tb-fm-building" />
+            <text x={x + 9} y={y + 4} className="tb-fm-building-label">{b.short}</text></g>; })}
         {meOnCampus && (() => { const { x, y } = project(meOnCampus.lat, meOnCampus.lng);
           const r = Math.min(meOnCampus.accuracy / metersPerPixel(meOnCampus.lat, view.zoom), 300);
-          return <g aria-label="Your location"><circle cx={x} cy={y} r={Math.max(r, 10)} className="tb-map-me-ring" />
-            <circle cx={x} cy={y} r={7} className="tb-map-me-dot" /></g>; })()}
+          return <g aria-label="Your location"><circle cx={x} cy={y} r={Math.max(r, 10)} className="tb-fm-me-ring" />
+            <circle cx={x} cy={y} r={7} className="tb-fm-me-dot" /></g>; })()}
         {layout(located, project).map(({ item, x, y }) => {
           const upcoming = isUpcoming(item.post, now);
           const active = item.post.id === selectedId;
           const choose = () => setSelectedId(item.post.id);
           return <g key={item.post.id} transform={`translate(${x},${y}) scale(1.3)`} role="button" tabIndex={0}
-            className={`tb-map-pin tb-map-${item.post.availability}${upcoming ? ' tb-map-pin-upcoming' : ''}${active ? ' tb-map-pin-active' : ''}`}
+            className={`tb-fm-pin tb-fm-${item.post.availability}${upcoming ? ' tb-fm-pin-upcoming' : ''}${active ? ' tb-fm-pin-active' : ''}`}
             aria-label={`${item.post.title} at ${item.post.building}`}
             onClick={() => { if (!wasDrag()) choose(); }}
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); choose(); } }}>
             <path d="M0 0 C -9 -12 -9 -24 0 -24 C 9 -24 9 -12 0 0 Z" />
-            <circle cy={-16} r={3.5} className="tb-map-pin-eye" />
+            <circle cy={-16} r={3.5} className="tb-fm-pin-eye" />
             <title>{item.post.title}</title>
           </g>;
         })}
@@ -164,14 +164,14 @@ export default function CampusMap() {
 
     {located.length > 0 && <section>
       <h2>{position ? 'Closest to you' : 'On the map'}</h2>
-      <ul className="tb-map-list">{listed.map(item => { const d = distanceTo(position, item); return <li key={item.post.id}>
+      <ul className="tb-fm-list">{listed.map(item => { const d = distanceTo(position, item); return <li key={item.post.id}>
         <button onClick={() => select(item)}>{item.post.title}</button>{' '}
         <small>{item.post.building} · {isUpcoming(item.post, now) ? `starts ${timeFmt(item.post.starts_at)}` : `until ${timeFmt(item.post.expires_at)}`}{d !== null && ` · ${walkLabel(d)}`}</small>
       </li>; })}</ul>
     </section>}
     {unplaced.length > 0 && <section>
       <h2>Location not on the map</h2>
-      <ul className="tb-map-list">{unplaced.map(p => <li key={p.id}>
+      <ul className="tb-fm-list">{unplaced.map(p => <li key={p.id}>
         <strong>{p.title}</strong> <small>{p.building}{p.room ? `, ${p.room}` : ''} · {p.organization_name}</small>
       </li>)}</ul>
     </section>}

@@ -80,7 +80,7 @@ export default function TileMap({ children, overlay, controls, focus, onTilesFai
   const local = (e: React.PointerEvent) => { const r = boxRef.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 
   function onPointerDown(e: React.PointerEvent) {
-    if ((e.target as Element).closest('button, a, .tb-map-detail')) return;
+    if ((e.target as Element).closest('button, a, .tb-fm-detail')) return;
     pointers.current.set(e.pointerId, local(e));
     if (pointers.current.size === 1) drag.current = { moved: 0, dragged: false, pinchDist: 0 };
     if (pointers.current.size === 2) {
@@ -136,10 +136,10 @@ export default function TileMap({ children, overlay, controls, focus, onTilesFai
   return <div ref={boxRef} className="tb-tilemap" tabIndex={0} role="application"
     aria-label={`${label}. Drag or use arrow keys to move, plus and minus to zoom.`}
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
-    onDoubleClick={e => { if ((e.target as Element).closest('button, a, .tb-map-detail, .tb-map-pin')) return; const r = boxRef.current!.getBoundingClientRect(); zoomTo(zoom + 1, e.clientX - r.left, e.clientY - r.top); }}
+    onDoubleClick={e => { if ((e.target as Element).closest('button, a, .tb-fm-detail, .tb-fm-pin')) return; const r = boxRef.current!.getBoundingClientRect(); zoomTo(zoom + 1, e.clientX - r.left, e.clientY - r.top); }}
     onKeyDown={onKeyDown}>
     <svg width={size.width} height={size.height} aria-hidden={false}>
-      <rect width={size.width} height={size.height} className="tb-map-ground" />
+      <rect width={size.width} height={size.height} className="tb-fm-ground" />
       {tiles.map(t => <image key={t.key} href={t.url} x={t.x} y={t.y} width={256} height={256}
         className="tb-tile" onError={() => setFailed(s => new Set(s).add(t.url))} />)}
       {children(project, view, wasDrag)}
@@ -150,7 +150,7 @@ export default function TileMap({ children, overlay, controls, focus, onTilesFai
       <button onClick={() => apply({ ...view, center: CAMPUS_CENTER, zoom: DEFAULT_ZOOM })} aria-label="Reset to whole campus" title="Whole campus">⌂</button>
       {controls}
     </div>
-    <a className="tb-map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
+    <a className="tb-fm-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
     {overlay}
   </div>;
 }

@@ -10,9 +10,9 @@ export default function LocationConsent({ onAllow, onDecline }: { onAllow: () =>
     return () => window.removeEventListener('keydown', onKey);
   }, [onDecline]);
 
-  return <div className="tb-map-modal-backdrop">
-    <div className="tb-map-modal" role="dialog" aria-modal="true" aria-labelledby="tb-loc-title" aria-describedby="tb-loc-body">
-      <div className="tb-map-modal-icon" aria-hidden>📍</div>
+  return <div className="tb-fm-modal-backdrop">
+    <div className="tb-fm-modal" role="dialog" aria-modal="true" aria-labelledby="tb-loc-title" aria-describedby="tb-loc-body">
+      <div className="tb-fm-modal-icon" aria-hidden>📍</div>
       <h2 id="tb-loc-title">Show where you are on the map?</h2>
       <div id="tb-loc-body">
         <p>Optional. Seeing your position lets you spot the closest free food and how far a walk it is.</p>
@@ -23,9 +23,9 @@ export default function LocationConsent({ onAllow, onDecline }: { onAllow: () =>
         </ul>
         <p><small>If you allow it, your browser will ask for permission next.</small></p>
       </div>
-      <div className="tb-map-modal-actions">
+      <div className="tb-fm-modal-actions">
         <button onClick={onDecline}>Not now</button>
-        <button ref={allowRef} className="tb-map-primary" onClick={onAllow}>Share my location</button>
+        <button ref={allowRef} className="tb-fm-primary" onClick={onAllow}>Share my location</button>
       </div>
     </div>
   </div>;
