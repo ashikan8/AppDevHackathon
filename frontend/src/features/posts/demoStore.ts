@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { mockPosts } from './mock';
 import type { FoodPost } from './types';
 
-const KEY = 'terpbites.demo.posts.v1';
+const KEY = 'terpbites.demo.posts.v2';
 const EVENT = 'terpbites-demo-posts';
 let memory: FoodPost[] = mockPosts;
 
@@ -49,7 +49,13 @@ export function isPublicActive(post: FoodPost, now: number) {
 export function timeLabel(post: FoodPost, now: number) {
  if (Date.parse(post.expires_at) <= now) return 'Ended';
  if (post.availability === 'gone') return 'Gone';
- if (Date.parse(post.starts_at) > now) return 'Starts ' + new Date(post.starts_at).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
- const mins = Math.max(1, Math.ceil((Date.parse(post.expires_at)-now)/60_000));
- return mins >= 60 ? 'Ends ' + new Date(post.expires_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : mins + ' min left';
+ if (Date.parse(post.starts_at) > now) {
+   const mins = Math.max(1, Math.ceil((Date.parse(post.starts_at) - now) / 60_000));
+   if (mins < 60) return `Starts in ${mins} min`;
+   if (mins < 24 * 60) return `Starts in ${Math.round(mins / 60)} hr`;
+   return 'Starts ' + new Date(post.starts_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+ }
+ const mins = Math.max(1, Math.ceil((Date.parse(post.expires_at) - now) / 60_000));
+ if (mins < 60) return `${mins} min left`;
+ return 'Ends ' + new Date(post.expires_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
