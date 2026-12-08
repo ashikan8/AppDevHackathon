@@ -1,0 +1,27 @@
+/* Person 4 — styles scoped to the alerts page (.tb-alerts). */
+.tb-alerts-notice { background: #fff4d6; border: 1px solid #e8c766; border-radius: 8px; padding: .6rem .8rem; }
+.tb-alerts-card { background: white; border: 1px solid #ddd; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+.tb-alerts-card legend { font-weight: 700; padding: 0 .3rem; }
+.tb-alerts-card:disabled { opacity: .55; }
+.tb-alerts-card h2 { margin-top: 0; font-size: 1.1rem; }
+.tb-alerts-switch { display: flex; gap: .8rem; align-items: flex-start; margin: 0; }
+.tb-alerts-switch input { width: 1.2rem; height: 1.2rem; margin-top: .2rem; }
+
+.tb-alerts-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0; }
+.tb-alerts-chips button { border-radius: 999px; padding: .3rem .8rem; background: white; }
+.tb-alerts-chips button[aria-pressed="true"] { background: #a71930; border-color: #a71930; color: white; }
+
+.tb-alerts-inline { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
+.tb-alerts-inline label { margin: 0; }
+.tb-alerts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .1rem .8rem; margin-top: .4rem; }
+.tb-alerts-grid label { margin: .3rem 0; }
+.tb-alerts-error { color: #a71930; margin: .5rem 0 0; }
+
+.tb-alerts-actions { display: flex; align-items: center; gap: 1rem; }
+.tb-alerts-save { background: #a71930; border-color: #a71930; color: white; font-weight: 600; }
+.tb-alerts-save:disabled { opacity: .5; cursor: default; }
+
+.tb-alerts-preview { list-style: none; padding: 0; margin: 0; }
+.tb-alerts-preview li { display: flex; gap: .6rem; padding: .45rem 0; border-bottom: 1px solid #eee; }
+.tb-alerts-preview li.no { color: #777; }
+.tb-alerts-reason { font-style: italic; }
