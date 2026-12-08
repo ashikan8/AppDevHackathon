@@ -1,3 +1,4 @@
+import './accounts.css';
 import type { ReactNode } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
@@ -6,7 +7,7 @@ import { useAuth } from './auth';
 export function RequireAuth({ children }: { children: ReactNode }) {
  const { user, loading } = useAuth();
  const location = useLocation();
- if (loading) return <p>Loading…</p>;
+ if (loading) return <div className="ta"><p className="ta-muted" style={{ marginTop: '1rem' }}>Loading…</p></div>;
  if (!user) return <Navigate to={'/login?next=' + encodeURIComponent(location.pathname + location.search)} replace />;
  return <>{children}</>;
 }
@@ -16,9 +17,15 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 export function RequireOfficer({ children, organizationId }: { children: ReactNode; organizationId?: string }) {
  const { officerOrgs, isOfficerOf } = useAuth();
  const allowed = organizationId ? isOfficerOf(organizationId) : officerOrgs.length > 0;
- return <RequireAuth>{allowed ? children : <>
-  <h1>Officers only</h1>
-  <p>You need to be an officer of an organization to do this. Register your organization or ask an officer to promote you.</p>
-  <Link to="/account">Go to your account</Link>
- </>}</RequireAuth>;
+ return <RequireAuth>{allowed ? children : <div className="ta">
+  <section className="ta-hero" style={{ marginTop: '1rem' }}>
+   <span className="ta-kicker">Organization tools</span>
+   <h1>Officers only</h1>
+   <p>Only organization officers can share food and manage posts. Register your organization, or ask one of its officers to promote you.</p>
+   <div className="ta-hero-actions">
+    <Link className="ta-button" to="/account">Go to your account</Link>
+    <Link className="ta-button ta-button-ghost" to="/">Browse the feed</Link>
+   </div>
+  </section>
+ </div>}</RequireAuth>;
 }

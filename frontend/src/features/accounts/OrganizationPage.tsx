@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, json } from '../../lib/api';
 import { useAuth } from './auth';
+import { initials } from './format';
 import type { Member, Organization, Role } from './types';
 
 export default function OrganizationPage() {
@@ -28,19 +29,34 @@ export default function OrganizationPage() {
   try { await fn(); await Promise.all([load(), refresh()]); } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong'); }
  }
 
- if (notFound) return <p>Organization not found. <Link to="/account">Back</Link></p>;
- if (!org) return <p>Loading…</p>;
- return <div className="accounts-page">
-  <h1>{org.name}</h1>
-  <p>{org.description}</p>
-  <small>{org.member_count} members · {org.join_policy === 'open' ? 'open to join' : 'invite only'}</small>
-  {error && <p role="alert" className="error">{error}</p>}
-  <p>
-   {!user && <Link to={'/login?next=/organizations/' + id}>Log in to join</Link>}
-   {user && !org.my_role && org.join_policy === 'open' && <button onClick={() => act(() => api(`/organizations/${id}/join`, { method: 'POST' }))}>Join</button>}
-   {user && !org.my_role && org.join_policy === 'invite' && <small>Ask an officer to add you.</small>}
-   {user && org.my_role && <>You are a{org.my_role === 'officer' ? 'n officer' : ' member'}. <button onClick={() => confirm('Leave ' + org.name + '?') && act(() => api(`/organizations/${id}/members/${user.id}`, { method: 'DELETE' }))}>Leave</button></>}
-  </p>
+ if (notFound) return <div className="ta"><div className="ta-empty" style={{ marginTop: '1rem' }}><h2>Organization not found</h2><p>It may have been renamed or removed.</p><Link className="ta-button" to="/account">Back to your account</Link></div></div>;
+ if (!org) return <div className="ta"><p className="ta-muted" style={{ marginTop: '1rem' }}>Loading…</p></div>;
+
+ return <div className="ta">
+  <Link to="/account" style={{ fontSize: '.85rem', fontWeight: 700, textDecoration: 'none' }}>← Your account</Link>
+  <section className="ta-hero" style={{ marginTop: '1rem' }}>
+   <span className="ta-kicker">Student organization</span>
+   <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '.8rem' }}>
+    <span className="ta-avatar ta-avatar-lg" aria-hidden="true">{initials(org.name)}</span>
+    <h1 style={{ margin: 0, overflowWrap: 'anywhere' }}>{org.name}</h1>
+   </div>
+   {org.description && <p style={{ marginTop: '.8rem' }}>{org.description}</p>}
+   <div className="ta-hero-actions">
+    {!user && <Link className="ta-button" to={'/login?next=/organizations/' + id}>Log in to join</Link>}
+    {user && !org.my_role && org.join_policy === 'open' && <button className="ta-button" onClick={() => act(() => api(`/organizations/${id}/join`, { method: 'POST' }))}>Join organization</button>}
+    {user && !org.my_role && org.join_policy === 'invite' && <p>Invite only — ask an officer to add you.</p>}
+    {isOfficer && <Link className="ta-button" to="/dashboard">Open dashboard</Link>}
+    {user && org.my_role && <button className="ta-button ta-button-ghost" onClick={() => confirm('Leave ' + org.name + '?') && act(() => api(`/organizations/${id}/members/${user.id}`, { method: 'DELETE' }))}>Leave</button>}
+   </div>
+  </section>
+
+  <div className="ta-stats">
+   <div><span>Members</span><strong>{org.member_count}</strong></div>
+   <div><span>Joining</span><strong>{org.join_policy === 'open' ? 'Open' : 'Invite only'}</strong></div>
+   <div><span>Your role</span><strong>{org.my_role ?? '—'}</strong></div>
+  </div>
+
+  {error && <p role="alert" className="ta-error">{error}</p>}
   {isOfficer && <OfficerTools org={org} members={members} me={user!.id} act={act} />}
  </div>;
 }
@@ -51,28 +67,38 @@ function OfficerTools({ org, members, me, act }: { org: Organization; members: M
  const base = '/organizations/' + org.id;
  const setRole = (m: Member, role: Role) => act(() => api(`${base}/members/${m.user_id}`, { method: 'PATCH', body: json({ role }) }));
  return <>
-  <article>
+  <section className="ta-section">
+   <span className="ta-kicker ta-kicker-muted">Officer tools</span>
    <h2>Members</h2>
    <form onSubmit={(e: FormEvent) => { e.preventDefault(); act(async () => { await api(base + '/members', { method: 'POST', body: json({ email }) }); setEmail(''); }); }}>
-    <label>Add by email <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="terp@umd.edu" /></label><button>Add member</button>
+    <div className="ta-inline">
+     <label>Add by email <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="terp@umd.edu" /></label>
+     <button className="ta-button">Add member</button>
+    </div>
    </form>
-   <ul>{members.map(m => <li key={m.user_id}>
-    {m.display_name} <small>{m.email} · {m.role}</small>{' '}
-    {m.role === 'member'
-     ? <button onClick={() => setRole(m, 'officer')}>Make officer</button>
-     : <button onClick={() => setRole(m, 'member')}>Make member</button>}{' '}
-    {m.user_id !== me && <button onClick={() => confirm('Remove ' + m.display_name + '?') && act(() => api(`${base}/members/${m.user_id}`, { method: 'DELETE' }))}>Remove</button>}
+   <ul className="ta-list" style={{ marginTop: '1rem' }}>{members.map(m => <li key={m.user_id} className="ta-row">
+    <span className="ta-avatar" aria-hidden="true">{initials(m.display_name)}</span>
+    <div className="ta-row-main"><strong>{m.display_name}{m.user_id === me ? ' (you)' : ''}</strong><small>{m.email}</small></div>
+    <span className={'ta-pill ta-pill-' + m.role}>{m.role}</span>
+    <div className="ta-row-actions">
+     {m.role === 'member'
+      ? <button className="ta-button ta-button-outline ta-button-sm" onClick={() => setRole(m, 'officer')}>Make officer</button>
+      : <button className="ta-button ta-button-outline ta-button-sm" onClick={() => setRole(m, 'member')}>Make member</button>}
+     {m.user_id !== me && <button className="ta-button ta-button-danger ta-button-sm" onClick={() => confirm('Remove ' + m.display_name + '?') && act(() => api(`${base}/members/${m.user_id}`, { method: 'DELETE' }))}>Remove</button>}
+    </div>
    </li>)}</ul>
-  </article>
-  <article>
+  </section>
+
+  <section className="ta-section">
+   <span className="ta-kicker ta-kicker-muted">Officer tools</span>
    <h2>Organization details</h2>
    <form onSubmit={(e: FormEvent) => { e.preventDefault(); act(() => api(base, { method: 'PATCH', body: json(details) })); }}>
     <label>Name <input required minLength={2} maxLength={120} value={details.name} onChange={e => setDetails({ ...details, name: e.target.value })} /></label>
-    <label>Description <input maxLength={2000} value={details.description} onChange={e => setDetails({ ...details, description: e.target.value })} /></label>
+    <label>Description <input maxLength={2000} value={details.description} onChange={e => setDetails({ ...details, description: e.target.value })} placeholder="What your organization does" /></label>
     <label>Who can join <select value={details.join_policy} onChange={e => setDetails({ ...details, join_policy: e.target.value as Organization['join_policy'] })}>
      <option value="open">Anyone can join</option><option value="invite">Officers add members</option></select></label>
-    <button>Save</button>
+    <button className="ta-button">Save changes</button>
    </form>
-  </article>
+  </section>
  </>;
 }
