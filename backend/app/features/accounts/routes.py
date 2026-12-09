@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Response, status
 from psycopg.rows import dict_row
 
 from .settings import auth_settings as settings
-from .dependencies import CurrentActor, Db, OptionalActor, get_role, require_officer
+from .dependencies import CurrentActor, Db, get_role, require_officer
 from .schemas import (LoginRequest, Me, MemberAdd, MemberRead, OrganizationCreate, OrganizationRead,
                       OrganizationUpdate, PasswordChange, ProfileUpdate, RegisterRequest, RoleUpdate,
                       TokenResponse)
@@ -138,7 +138,7 @@ def change_password(body: PasswordChange, user: CurrentActor, conn: Db):
 # ---------- organizations ----------
 
 @router.get("/organizations", response_model=list[OrganizationRead])
-def list_organizations(user: OptionalActor, conn: Db, q: str | None = None):
+def list_organizations(user: CurrentActor, conn: Db, q: str | None = None):
     with conn.cursor(row_factory=dict_row) as cur:
         rows = cur.execute(
             """SELECT o.id, o.name, o.description, o.join_policy, o.created_at,
@@ -147,7 +147,7 @@ def list_organizations(user: OptionalActor, conn: Db, q: str | None = None):
                FROM organizations o
                WHERE %s::text IS NULL OR o.name ILIKE '%%' || %s || '%%'
                ORDER BY o.name LIMIT 200""",
-            (user.user_id if user else None, q, q)).fetchall()
+            (user.user_id, q, q)).fetchall()
     return [OrganizationRead(**r) for r in rows]
 
 
@@ -168,8 +168,8 @@ def create_organization(body: OrganizationCreate, user: CurrentActor, conn: Db):
 
 
 @router.get("/organizations/{organization_id}", response_model=OrganizationRead)
-def get_organization(organization_id: UUID, user: OptionalActor, conn: Db):
-    return _get_org(conn, organization_id, user.user_id if user else None)
+def get_organization(organization_id: UUID, user: CurrentActor, conn: Db):
+    return _get_org(conn, organization_id, user.user_id)
 
 
 @router.patch("/organizations/{organization_id}", response_model=OrganizationRead)

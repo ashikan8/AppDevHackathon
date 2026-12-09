@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import FoodCard from './FoodCard';
 import CampusMapPreview from './CampusMapPreview';
 import { Icon, Mark, type IconName } from './FeedIcons';
@@ -47,9 +47,11 @@ const optionsFor = (values: string[]) => unique(values).map((value) => ({ value,
 export default function Feed() {
   const demo = useDemoPosts();
   const now = useClock();
-  const [mode, setMode] = useState<'demo' | 'live'>('demo');
+  const [params, setParams] = useSearchParams();
+  const mode = params.get('mode') === 'demo' ? 'demo' : 'live';
+  const setMode = (next: 'demo' | 'live') => setParams(next === 'demo' ? { mode: 'demo' } : {}, { replace: true });
   const [live, setLive] = useState<FoodPost[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('now');
@@ -66,9 +68,9 @@ export default function Feed() {
     setError('');
     try {
       setLive(await getPublicPosts());
-    } catch {
+    } catch (err) {
       setLive([]);
-      setError('Could not reach the food feed API. Try again or switch to the demo.');
+      setError((err instanceof Error ? err.message : 'Could not reach the food feed API.') + ' Try again or explicitly switch to demo data.');
     } finally {
       setLoading(false);
     }
@@ -164,7 +166,7 @@ export default function Feed() {
           <p className="tb-hero-summary">Discover free food and never miss another bite at Maryland.</p>
           <div className="tb-hero-actions">
             <button className="tb-button" type="button" onClick={focusFeed}>Explore Food <Icon name="ArrowDown" size={17} /></button>
-            <Link className="tb-button tb-button-ghost" to="/posts/create"><Icon name="Plus" size={17} /> Share Food</Link>
+            <Link className="tb-button tb-button-ghost" to={mode === 'demo' ? '/posts/create?mode=demo' : '/posts/create'}><Icon name="Plus" size={17} /> Share Food</Link>
           </div>
           <p className="tb-byline"><Mark /> Built by Terps, for Terps.</p>
           <a className="tb-photo-caption" href={photoSource}><Icon name="MapPin" size={14} /> McKeldin Mall <Icon name="ArrowUpRight" size={13} /></a>

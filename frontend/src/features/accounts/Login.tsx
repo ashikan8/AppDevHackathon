@@ -1,10 +1,13 @@
 import './accounts.css';
+import './gate.css';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
+import campusPhoto from '../posts/images/figma-mckeldin.webp';
 import { useAuth } from './auth';
 
 type Mode = 'login' | 'register';
 
+/** Full-screen sign-in. Shown by <AuthGate> for every page while signed out. */
 export default function Login() {
  const { user, login, register } = useAuth();
  const [params] = useSearchParams();
@@ -26,23 +29,30 @@ export default function Login() {
   finally { setBusy(false); }
  }
 
- return <div className="ta">
-  <div className="ta-auth">
-   <section className="ta-hero" aria-label="About TerpBites">
-    <span className="ta-kicker">{mode === 'login' ? 'Welcome back, Terp' : 'Join TerpBites'}</span>
-    <h1>Free food finds you. <span>Sign in.</span></h1>
-    <p>Save your alert preferences, join your clubs, and share leftover food with campus.</p>
-    <ul className="ta-perks">
-     <li>Get alerts for food near you</li>
-     <li>Officers can post food for their organization</li>
-     <li>Pickup stays first come, first served</li>
-    </ul>
+ return <div className="ta tg-auth">
+  <section className="tg-auth-photo" aria-label="About TerpBites">
+   <img src={campusPhoto} alt="" />
+   <div className="tg-auth-photo-inner">
+    <span className="tg-brand"><span className="tg-terp">Terp</span><span className="tg-bites">Bites</span></span>
+    <div>
+     <span className="ta-kicker">The campus food network</span>
+     <h1>Free food finds you. <span>Built by Terps, for Terps.</span></h1>
+     <ul className="ta-perks">
+      <li>Alerts for free food near you on campus</li>
+      <li>Officers share leftovers for their organization</li>
+      <li>Less waste, more full Terps</li>
+     </ul>
+    </div>
     <div className="ta-stripe" aria-hidden="true" />
-   </section>
+   </div>
+  </section>
 
-   <section className="ta-auth-card">
-    <span className="ta-kicker ta-kicker-muted">TerpBites account</span>
-    <h2 style={{ marginTop: '.35rem' }}>{mode === 'login' ? 'Log in' : 'Create your account'}</h2>
+  <section className="tg-auth-side">
+   <div className="tg-auth-card">
+    <span className="tg-brand tg-brand-dark" aria-hidden="true"><span className="tg-terp">Terp</span><span className="tg-bites">Bites</span></span>
+    <span className="ta-kicker ta-kicker-muted">{mode === 'login' ? 'Welcome back, Terp' : 'Join TerpBites'}</span>
+    <h2>{mode === 'login' ? 'Log in to continue' : 'Create your account'}</h2>
+    <p className="ta-muted tg-auth-sub">TerpBites is for the University of Maryland community. Use your UMD email.</p>
     <div className="ta-tabs" role="tablist" aria-label="Log in or sign up">
      <button type="button" role="tab" aria-selected={mode === 'login'} onClick={() => switchTo('login')}>Log in</button>
      <button type="button" role="tab" aria-selected={mode === 'register'} onClick={() => switchTo('register')}>Sign up</button>
@@ -66,7 +76,7 @@ export default function Login() {
       {mode === 'login' ? 'Create an account' : 'Log in'}
      </button>
     </p>
-   </section>
-  </div>
+   </div>
+  </section>
  </div>;
 }

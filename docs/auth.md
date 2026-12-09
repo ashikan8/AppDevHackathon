@@ -11,7 +11,7 @@
 ## Roles
 | Who | Can |
 |---|---|
-| Anyone (signed out) | Browse public feed, list/view organizations |
+| Anyone (signed out) | Sees only the intro animation and the login / sign-up screen (`<AuthGate>` wraps the whole app). The organization API answers 401. |
 | Signed-in student | Manage own profile/password, register an organization (becomes its officer), join open organizations, leave organizations |
 | Organization **member** | Everything above; see that org's members-only posts (posts feature to implement) |
 | Organization **officer** | Create/edit/delete that org's posts and availability (posts feature to implement), edit org details, view roster, add members by email, promote/demote, remove members |
@@ -27,9 +27,9 @@ An organization always keeps at least one officer (last officer can't be demoted
 | `GET /api/accounts/me` | user | User + `memberships: [{organization_id, organization_name, role}]` |
 | `PATCH /api/accounts/me` | user | `{display_name}` |
 | `POST /api/accounts/me/password` | user | `{current_password, new_password}` → fresh token |
-| `GET /api/organizations?q=` | optional | `my_role` is filled in when signed in |
+| `GET /api/organizations?q=` | user | `my_role` is the viewer's role, or null |
 | `POST /api/organizations` | user | `{name, description, join_policy: open/invite}`; creator becomes officer |
-| `GET /api/organizations/{id}` | optional | |
+| `GET /api/organizations/{id}` | user | |
 | `PATCH /api/organizations/{id}` | officer | |
 | `POST /api/organizations/{id}/join` | user | Open orgs only |
 | `GET /api/organizations/{id}/members` | officer | Roster includes emails |
