@@ -2,6 +2,7 @@
 import logging
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_JWT_SECRET = "dev-only-insecure-secret-change-me-0123456789"
@@ -14,6 +15,13 @@ class AuthSettings(BaseSettings):
     jwt_expire_minutes: int = 60 * 24 * 7
     # Comma-separated email domains allowed to register. Empty = allow any domain.
     allowed_email_domains: str = "umd.edu,terpmail.umd.edu"
+    password_reset_secret: SecretStr = SecretStr("")
+    reset_local_inbox: bool = False
+    reset_smtp_host: str = ""
+    reset_smtp_port: int = 587
+    reset_smtp_from: str = ""
+    reset_smtp_user: str = ""
+    reset_smtp_password: SecretStr = SecretStr("")
     model_config = SettingsConfigDict(env_file=(".env", Path(__file__).resolve().parents[3] / ".env"),
                                       extra="ignore")
 
