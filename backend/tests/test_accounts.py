@@ -80,8 +80,10 @@ def test_organization_permissions(client):
     org_id = org.json()["id"]
     assert client.post("/api/organizations", headers=auth(bob), json={"name": "food club"}).status_code == 409
 
-    # Public listing works anonymously; my_role shows up when signed in.
-    assert client.get("/api/organizations").json()[0]["my_role"] is None
+    # Organizations are visible to signed-in users only; my_role is per viewer.
+    assert client.get("/api/organizations").status_code == 401  # directory is for signed-in users only
+    assert client.get(f"/api/organizations/{org_id}").status_code == 401
+    assert client.get("/api/organizations", headers=auth(bob)).json()[0]["my_role"] is None
     assert client.get(f"/api/organizations/{org_id}", headers=auth(alice)).json()["my_role"] == "officer"
 
     # Bob joins (open org) as a plain member and cannot do officer things.
@@ -125,7 +127,7 @@ def test_last_officer_protected(client):
                          headers=auth(b["access_token"])).status_code == 403
     assert client.delete(f"/api/organizations/{org_id}/members/{b['user']['id']}",
                          headers=auth(b["access_token"])).status_code == 204
-    assert client.get("/api/organizations/00000000-0000-0000-0000-000000000000").status_code == 404
+    assert client.get("/api/organizations/00000000-0000-0000-0000-000000000000", headers=auth(alice)).status_code == 404
 
 
 def test_published_dependency_interface(client):
