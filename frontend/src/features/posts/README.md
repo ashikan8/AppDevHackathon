@@ -1,11 +1,18 @@
-# Person 1 — Feed, posts and dashboard
+# Person 1 — Live posts integration
 
-Own this frontend folder and backend/app/features/posts. Keep FoodPost and getPublicPosts interfaces stable for other teammates. Use Person 2's auth dependencies before enabling protected routes. Person 3 owns availability changes and dashboard availability components; Person 4 owns notification delivery. Coordinate shared files as integration coordinator.
+The Figma homepage and existing CSS are preserved. Live API is the default. The shared `lib/api.ts` Fetch wrapper handles authentication, JSON and errors. The feed polls the public endpoint every 30 seconds. Use the explicitly labelled demo data selector to preview local-only sample listings; demo posting never writes to PostgreSQL.
 
-## Frontend implementation
-- Feed: responsive cards, search, location/food/dietary/type filters, now/upcoming tabs, expiration filtering and a live API read mode. Demo is the default and never silently substituted for a failed API.
-- Create/edit: validated public event/leftover form with timezone-aware dates, location, food details, estimated servings and dietary notes.
-- Dashboard: demo organization posts, active/upcoming/ended counts, edit/delete and Person 3's integration slot.
-- Demo data is local to this browser (localStorage, with in-memory fallback). It is not authentication, a real public posting system or cross-device persistence. No reservations. Real write operations are deliberately disabled until the backend and permissions are implemented.
-- API integration: getPublicPosts remains unchanged. Live feed reads GET /api/posts; protected POST/PATCH/DELETE will need the agreed authenticated client and server authorization. Map/notifications remain Person 4's work; availability/reporting remains Person 3's work.
-- Run `npm install`, `npm run dev`, and `npm run build` from frontend. Try the demo feed, create/edit/delete, search/filters and narrow/mobile layout. Test live feed separately with the backend running.
+- `GET /api/posts` returns public, non-expired, non-gone posts (including upcoming).
+- `POST /api/posts` creates a post using the verified actor as creator and checks officer membership.
+- `GET /api/posts/{id}` exposes active public posts, or any post to its own organization's officers.
+- `PATCH /api/posts/{id}` validates the merged record; cannot change its organization or availability.
+- `DELETE /api/posts/{id}` deletes a post and its dependent advisory reports atomically.
+- `GET /api/organizations/{id}/posts` is officer-only and returns all organization listings.
+
+The dashboard and post form choose among the authenticated user's officer organizations. No new schema migration required beyond the team's existing migrations. Private/members listings are not exposed to ordinary students; public is the only create-form option. Availability status updates belong to Person 3; the existing dashboard integration slot is retained. Person 4's map already uses `getPublicPosts`; notification delivery remains their responsibility. No reservations or invented analytics.
+
+## Manual test
+Start the existing Docker database and apply the accounts migration; run FastAPI and Vite. Sign in, register a test organization, create a post in Live API mode, check the public feed in another browser/account, edit it, check the feed, and delete it. Verify that a student cannot publish or edit. Try expired posts and invalid inputs. Run `npm run build` in frontend.
+
+## Automated test
+From backend, install requirements-dev.txt into your venv. Set TEST_DATABASE_URL to a **disposable** PostgreSQL database with a name ending in `_test` and run `python -m pytest app/features/posts/test_posts.py -q`. The tests reset only the disposable test database; do not use your actual database.
