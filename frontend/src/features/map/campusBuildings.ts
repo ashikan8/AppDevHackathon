@@ -1,27 +1,26 @@
-// Person 4. Approximate centre points of common UMD College Park buildings, used to
-// draw the map and as a fallback when a post has a building name but no coordinates.
-// Hand-entered approximations for a demo — verify against official campus map data
-// before relying on them for navigation.
+// Approximate building positions inside public UMD Campus GIS footprints.
+// These anchor building-only posts and are not entrance or room coordinates.
+// Source: https://services1.arcgis.com/qTQ6qYkHpxlu0G82/ArcGIS/rest/services/UMD_Buildings/FeatureServer/0
 export interface CampusBuilding { name: string; short: string; latitude: number; longitude: number; }
 
 export const CAMPUS_BUILDINGS: CampusBuilding[] = [
-  { name: 'Stamp Student Union', short: 'Stamp', latitude: 38.9882, longitude: -76.9447 },
-  { name: 'McKeldin Library', short: 'McKeldin', latitude: 38.9860, longitude: -76.9450 },
-  { name: 'Hornbake Library', short: 'Hornbake', latitude: 38.9882, longitude: -76.9416 },
-  { name: 'Iribe Center', short: 'Iribe', latitude: 38.9891, longitude: -76.9365 },
-  { name: 'A.V. Williams Building', short: 'AVW', latitude: 38.9908, longitude: -76.9368 },
-  { name: 'Jeong H. Kim Engineering Building', short: 'Kim', latitude: 38.9908, longitude: -76.9383 },
-  { name: 'Physical Sciences Complex', short: 'PSC', latitude: 38.9909, longitude: -76.9398 },
-  { name: 'Edward St. John Learning Center', short: 'ESJ', latitude: 38.9868, longitude: -76.9418 },
-  { name: 'Memorial Chapel', short: 'Chapel', latitude: 38.9845, longitude: -76.9405 },
-  { name: 'Tydings Hall', short: 'Tydings', latitude: 38.9849, longitude: -76.9443 },
-  { name: 'Tawes Hall', short: 'Tawes', latitude: 38.9856, longitude: -76.9480 },
-  { name: 'Van Munching Hall', short: 'Van Munching', latitude: 38.9832, longitude: -76.9471 },
-  { name: 'South Campus Dining Hall', short: 'South Dining', latitude: 38.9830, longitude: -76.9437 },
-  { name: 'Clarice Smith Performing Arts Center', short: 'Clarice', latitude: 38.9906, longitude: -76.9500 },
-  { name: 'The Diner', short: 'Diner', latitude: 38.9925, longitude: -76.9468 },
-  { name: 'Eppley Recreation Center', short: 'ERC', latitude: 38.9937, longitude: -76.9449 },
-  { name: 'Xfinity Center', short: 'Xfinity', latitude: 38.9955, longitude: -76.9417 },
+  { name: 'Stamp Student Union', short: 'Stamp', latitude: 38.988169, longitude: -76.944692 },
+  { name: 'McKeldin Library', short: 'McKeldin', latitude: 38.985971, longitude: -76.945108 },
+  { name: 'Hornbake Library', short: 'Hornbake', latitude: 38.988173, longitude: -76.941582 },
+  { name: 'Iribe Center', short: 'Iribe', latitude: 38.989301, longitude: -76.936215 },
+  { name: 'A.V. Williams Building', short: 'AVW', latitude: 38.990758, longitude: -76.936472 },
+  { name: 'Jeong H. Kim Engineering Building', short: 'Kim', latitude: 38.990908, longitude: -76.938044 },
+  { name: 'Physical Sciences Complex', short: 'PSC', latitude: 38.990939, longitude: -76.941500 },
+  { name: 'Edward St. John Learning Center', short: 'ESJ', latitude: 38.987068, longitude: -76.941735 },
+  { name: 'Memorial Chapel', short: 'Chapel', latitude: 38.984158, longitude: -76.940902 },
+  { name: 'Tydings Hall', short: 'Tydings', latitude: 38.984857, longitude: -76.944034 },
+  { name: 'Tawes Hall', short: 'Tawes', latitude: 38.985955, longitude: -76.948270 },
+  { name: 'Van Munching Hall', short: 'Van Munching', latitude: 38.983074, longitude: -76.947200 },
+  { name: 'South Campus Dining Hall', short: 'South Dining', latitude: 38.983051, longitude: -76.943692 },
+  { name: 'Clarice Smith Performing Arts Center', short: 'Clarice', latitude: 38.990689, longitude: -76.950585 },
+  { name: 'The Diner', short: 'Diner', latitude: 38.992490, longitude: -76.946605 },
+  { name: 'Eppley Recreation Center', short: 'ERC', latitude: 38.993578, longitude: -76.945202 },
+  { name: 'Xfinity Center', short: 'Xfinity', latitude: 38.995550, longitude: -76.941242 },
 ];
 
 // Buildings Person 1's post form offers (features/posts/campus.ts) that have no map

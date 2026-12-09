@@ -65,13 +65,28 @@ export function zoomAround(v: View, zoom: number, x = v.width / 2, y = v.height 
   return { ...v, zoom: z, center: clampCenter(center) };
 }
 
+export type Basemap = 'aerial' | 'streets';
+
+export const MARYLAND_IMAGERY = 'https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery/MapServer';
+const MERCATOR_HALF_WORLD = Math.PI * 6378137;
+
 /** Tiles covering the view, positioned in screen pixels. */
-export function visibleTiles(v: View) {
-  const o = topLeft(v), max = 2 ** v.zoom - 1;
-  const tiles: { key: string; url: string; x: number; y: number }[] = [];
-  for (let tx = Math.floor(o.x / TILE_SIZE); tx <= Math.floor((o.x + v.width) / TILE_SIZE); tx++) {
-    for (let ty = Math.max(0, Math.floor(o.y / TILE_SIZE)); ty <= Math.min(max, Math.floor((o.y + v.height) / TILE_SIZE)); ty++) {
-      tiles.push({ key: `${v.zoom}/${tx}/${ty}`, url: TILE_URL(v.zoom, tx, ty), x: tx * TILE_SIZE - o.x, y: ty * TILE_SIZE - o.y });
+export function visibleTiles(v: View, basemap: Basemap = 'streets') {
+  const o = topLeft(v);
+  const aerial = basemap === 'aerial';
+  const size = aerial ? 512 : TILE_SIZE;
+  // MD iMAP uses the same Web Mercator resolutions (at level z − 6),
+  // but its 512px cache uses a different projected origin than XYZ.
+  const resolution = 2 * MERCATOR_HALF_WORLD / (TILE_SIZE * 2 ** v.zoom);
+  const originX = aerial ? (-20037700 + MERCATOR_HALF_WORLD) / resolution : 0;
+  const originY = aerial ? (MERCATOR_HALF_WORLD - 30241100) / resolution : 0;
+  const tiles: { key: string; url: string; x: number; y: number; size: number }[] = [];
+  for (let col = Math.floor((o.x - originX) / size); col < Math.ceil((o.x + v.width - originX) / size); col++) {
+    const firstRow = Math.max(0, Math.floor((o.y - originY) / size));
+    const lastRow = Math.ceil((o.y + v.height - originY) / size);
+    for (let row = firstRow; row < lastRow && (aerial || row < 2 ** v.zoom); row++) {
+      const url = aerial ? `${MARYLAND_IMAGERY}/tile/${v.zoom - 6}/${row}/${col}` : TILE_URL(v.zoom, col, row);
+      tiles.push({ key: url, url, x: originX + col * size - o.x, y: originY + row * size - o.y, size });
     }
   }
   return tiles;

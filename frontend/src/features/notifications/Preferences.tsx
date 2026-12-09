@@ -74,79 +74,87 @@ export default function Preferences() {
   const disabled = mode === 'loading';
 
   return <div className="tb-alerts">
-    <h1>Food alerts</h1>
-    <p>Choose what free food you want to hear about. Alerts are opt-in and only ever cover public posts.</p>
-    {mode === 'local' && <p className="tb-alerts-notice" role="status">
-      Sign-in isn't available yet, so these settings are <strong>not saved to an account</strong> — they're kept in this browser only.
-      No alerts are being sent yet.
-    </p>}
-
-    <fieldset className="tb-alerts-card" disabled={disabled}>
-      <label className="tb-alerts-switch">
-        <input type="checkbox" checked={prefs.notifications_enabled} onChange={e => set('notifications_enabled', e.target.checked)} />
-        <span><strong>Send me food alerts</strong><br /><small>Off by default. You can turn this off at any time.</small></span>
-      </label>
-    </fieldset>
-
-    <fieldset className="tb-alerts-card" disabled={disabled || !prefs.notifications_enabled}>
-      <legend>Dietary needs</legend>
-      <small>Leave all unselected to hear about any food. Selected: alert when a post has at least one of these.</small>
-      <div className="tb-alerts-chips">
-        {[...DIETARY_OPTIONS, ...prefs.dietary_tags.filter(t => !DIETARY_OPTIONS.includes(t.toLowerCase()))].map(tag =>
-          <button type="button" key={tag} aria-pressed={prefs.dietary_tags.some(t => t.toLowerCase() === tag.toLowerCase())}
-            onClick={() => set('dietary_tags', toggle(prefs.dietary_tags, tag))}>{tag}</button>)}
+    <section className="tb-alerts-hero" aria-labelledby="food-alerts-title">
+      <div className="tb-frame">
+        <h1 id="food-alerts-title">Food alerts</h1>
+        <p>Choose which public food drops match your diet, your buildings, and your schedule.</p>
       </div>
-      <form className="tb-alerts-inline" onSubmit={e => { e.preventDefault(); const t = customTag.trim().toLowerCase();
-        if (t && !prefs.dietary_tags.includes(t)) set('dietary_tags', [...prefs.dietary_tags, t]); setCustomTag(''); }}>
-        <input aria-label="Other dietary tag" placeholder="Other tag…" maxLength={40} value={customTag} onChange={e => setCustomTag(e.target.value)} />
-        <button type="submit">Add</button>
-      </form>
-    </fieldset>
-
-    <fieldset className="tb-alerts-card" disabled={disabled || !prefs.notifications_enabled}>
-      <legend>Buildings</legend>
-      <small>Leave all unchecked to hear about food anywhere on campus.</small>
-      <div className="tb-alerts-grid">
-        {ALERT_BUILDING_NAMES.map(name => <label key={name}>
-          <input type="checkbox" checked={prefs.buildings.some(x => x.toLowerCase() === name.toLowerCase())}
-            onChange={() => set('buildings', toggle(prefs.buildings, name))} /> {name}
-        </label>)}
-      </div>
-    </fieldset>
-
-    <fieldset className="tb-alerts-card" disabled={disabled || !prefs.notifications_enabled}>
-      <legend>Quiet hours</legend>
-      <small>No alerts between these times (campus time). Can run past midnight, e.g. 22:00–07:00.</small>
-      <div className="tb-alerts-inline">
-        <label>From <input type="time" value={prefs.quiet_start ?? ''} onChange={e => set('quiet_start', e.target.value || null)} /></label>
-        <label>To <input type="time" value={prefs.quiet_end ?? ''} onChange={e => set('quiet_end', e.target.value || null)} /></label>
-        {(prefs.quiet_start || prefs.quiet_end) && <button type="button" onClick={() => setPrefs(p => ({ ...p, quiet_start: null, quiet_end: null }))}>Clear</button>}
-      </div>
-      {quietError && <p className="tb-alerts-error" role="alert">{quietError}</p>}
-    </fieldset>
-
-    <div className="tb-alerts-actions">
-      <button className="tb-alerts-save" onClick={save} disabled={disabled || !dirty || !!quietError}>
-        {mode === 'local' ? 'Save in this browser' : 'Save preferences'}
-      </button>
-      {status && <span role="status">{status}</span>}
-    </div>
-
-    <section className="tb-alerts-card">
-      <h2>Preview</h2>
-      <p><small>
-        Which food currently on campus would alert you with these settings. This is a preview — nothing is sent.
-        {source === 'demo' && ' Using demo listings because the posts API is not reachable yet.'}
-      </small></p>
-      {source === 'loading' ? <p>Loading…</p> : preview.length === 0 ? <p>No public food posted right now.</p> : <>
-        <p><strong>{matches}</strong> of {preview.length} current post{preview.length === 1 ? '' : 's'} would alert you.</p>
-        <ul className="tb-alerts-preview">{preview.map(({ post, decision }) =>
-          <li key={post.id} className={decision.alert ? 'yes' : 'no'}>
-            <span aria-hidden>{decision.alert ? '🔔' : '–'}</span>
-            <span><strong>{post.title}</strong> <small>{post.building} · {post.dietary_tags.join(', ') || 'no dietary tags'}</small>
-              {!decision.alert && <small className="tb-alerts-reason"> — {decision.reason}</small>}</span>
-          </li>)}</ul>
-      </>}
     </section>
+    <div className="tb-frame tb-alerts-layout">
+      <section className="tb-alerts-settings" aria-labelledby="alerts-preferences-title">
+        <h2 id="alerts-preferences-title">Your preferences</h2>
+        {mode === 'local' && <p className="tb-alerts-notice" role="status">
+          Account preferences are unavailable. You can save your settings in this browser.
+        </p>}
+
+        <fieldset className="tb-alerts-card" disabled={disabled}>
+          <label className="tb-alerts-switch">
+            <input type="checkbox" checked={prefs.notifications_enabled} onChange={e => set('notifications_enabled', e.target.checked)} />
+            <span><strong>Send me food alerts</strong><br /><small>Off by default. You can turn this off at any time.</small></span>
+          </label>
+        </fieldset>
+
+        <fieldset className="tb-alerts-card" disabled={disabled || !prefs.notifications_enabled}>
+          <legend>Dietary needs</legend>
+          <small>Leave all unselected to hear about any food. Selected: alert when a post has at least one of these.</small>
+          <div className="tb-alerts-chips">
+            {[...DIETARY_OPTIONS, ...prefs.dietary_tags.filter(t => !DIETARY_OPTIONS.includes(t.toLowerCase()))].map(tag =>
+              <button type="button" key={tag} aria-pressed={prefs.dietary_tags.some(t => t.toLowerCase() === tag.toLowerCase())}
+                onClick={() => set('dietary_tags', toggle(prefs.dietary_tags, tag))}>{tag}</button>)}
+          </div>
+          <form className="tb-alerts-inline" onSubmit={e => { e.preventDefault(); const t = customTag.trim().toLowerCase();
+            if (t && !prefs.dietary_tags.includes(t)) set('dietary_tags', [...prefs.dietary_tags, t]); setCustomTag(''); }}>
+            <input aria-label="Other dietary tag" placeholder="Other tag…" maxLength={40} value={customTag} onChange={e => setCustomTag(e.target.value)} />
+            <button type="submit">Add</button>
+          </form>
+        </fieldset>
+
+        <fieldset className="tb-alerts-card" disabled={disabled || !prefs.notifications_enabled}>
+          <legend>Buildings</legend>
+          <small>Leave all unchecked to hear about food anywhere on campus.</small>
+          <div className="tb-alerts-grid">
+            {ALERT_BUILDING_NAMES.map(name => <label key={name}>
+              <input type="checkbox" checked={prefs.buildings.some(x => x.toLowerCase() === name.toLowerCase())}
+                onChange={() => set('buildings', toggle(prefs.buildings, name))} /> {name}
+            </label>)}
+          </div>
+        </fieldset>
+
+        <fieldset className="tb-alerts-card" disabled={disabled || !prefs.notifications_enabled}>
+          <legend>Quiet hours</legend>
+          <small>No alerts between these times (campus time). Can run past midnight, e.g. 22:00–07:00.</small>
+          <div className="tb-alerts-inline">
+            <label>From <input type="time" value={prefs.quiet_start ?? ''} onChange={e => set('quiet_start', e.target.value || null)} /></label>
+            <label>To <input type="time" value={prefs.quiet_end ?? ''} onChange={e => set('quiet_end', e.target.value || null)} /></label>
+            {(prefs.quiet_start || prefs.quiet_end) && <button type="button" onClick={() => setPrefs(p => ({ ...p, quiet_start: null, quiet_end: null }))}>Clear</button>}
+          </div>
+          {quietError && <p className="tb-alerts-error" role="alert">{quietError}</p>}
+        </fieldset>
+
+        <div className="tb-alerts-actions">
+          <button className="tb-alerts-save" onClick={save} disabled={disabled || !dirty || !!quietError}>
+            {mode === 'local' ? 'Save in this browser' : 'Save preferences'}
+          </button>
+          {status && <span role="status">{status}</span>}
+        </div>
+
+      </section>
+      <section className="tb-alerts-card tb-alerts-summary" aria-labelledby="alerts-preview-title">
+        <h2 id="alerts-preview-title">Alert preview</h2>
+        <p><small>
+          See which current food drops match your preferences. No alerts are being sent yet.
+          {source === 'demo' && ' Using demo listings because the posts API is not reachable yet.'}
+        </small></p>
+        {source === 'loading' ? <p>Loading…</p> : preview.length === 0 ? <p>No public food posted right now.</p> : <>
+          <p><strong>{matches}</strong> of {preview.length} current post{preview.length === 1 ? '' : 's'} would alert you.</p>
+          <ul className="tb-alerts-preview">{preview.map(({ post, decision }) =>
+            <li key={post.id} className={decision.alert ? 'yes' : 'no'}>
+              <span aria-hidden>{decision.alert ? '✓' : '–'}</span>
+              <span><strong>{post.title}</strong> <small>{post.building} · {post.dietary_tags.join(', ') || 'no dietary tags'}</small>
+                {!decision.alert && <small className="tb-alerts-reason"> — {decision.reason}</small>}</span>
+            </li>)}</ul>
+        </>}
+      </section>
+    </div>
   </div>;
 }

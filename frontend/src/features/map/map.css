@@ -59,8 +59,8 @@
 .tb-tilemap { position: relative; height: min(65vh, 540px); margin: .5rem 0; border: 1px solid #ddd; border-radius: 12px; overflow: hidden; background: #eef2e8; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .tb-tilemap:active { cursor: grabbing; }
 .tb-tilemap:focus-visible { outline: 3px solid #a71930; outline-offset: 2px; }
-.tb-tilemap svg { display: block; }
-.tb-tile { pointer-events: none; }
+.tb-tilemap svg { position: relative; display: block; }
+.tb-tile { position: absolute; pointer-events: none; }
 .tb-tilemap-controls { position: absolute; top: .6rem; right: .6rem; display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 6px rgb(0 0 0 / .25); }
 .tb-tilemap-controls button { width: 2.2rem; height: 2.2rem; padding: 0; border: none; border-bottom: 1px solid #ddd; border-radius: 0; background: white; font-size: 1.2rem; line-height: 1; cursor: pointer; }
 .tb-tilemap-controls button:last-child { border-bottom: none; }

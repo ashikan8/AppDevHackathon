@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  CAMPUS_CENTER, DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM, panBy, toScreen, visibleTiles, zoomAround,
-  type LatLng, type View,
+  CAMPUS_CENTER, DEFAULT_ZOOM, MARYLAND_IMAGERY, MAX_ZOOM, MIN_ZOOM, panBy, toScreen, visibleTiles, zoomAround,
+  type Basemap, type LatLng, type View,
 } from './geo';
 
 // Person 4. A small pan/zoom map built on OpenStreetMap tiles, no map library needed.
@@ -19,12 +19,13 @@ interface Props {
   focus?: FocusRequest | null;
   onTilesFailed?: (failed: boolean) => void;
   label: string;
+  basemap: Basemap;
 }
 
 const DRAG_THRESHOLD = 5;
 const WHEEL_STEP = 100;
 
-export default function TileMap({ children, overlay, controls, focus, onTilesFailed, label }: Props) {
+export default function TileMap({ children, overlay, controls, focus, onTilesFailed, label, basemap }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 640, height: 520 });
   const [center, setCenter] = useState<LatLng>(CAMPUS_CENTER);
@@ -128,7 +129,10 @@ export default function TileMap({ children, overlay, controls, focus, onTilesFai
     else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomTo(zoom - 1); }
   }
 
-  const tiles = visibleTiles(view);
+  const requestedTiles = visibleTiles(view, basemap);
+  const aerialFailed = basemap === 'aerial' && requestedTiles.some(t => failed.has(t.url));
+  const renderedBasemap = aerialFailed ? 'streets' : basemap;
+  const tiles = aerialFailed ? visibleTiles(view, 'streets') : requestedTiles;
   const anyFailed = tiles.some(t => failed.has(t.url));
   useEffect(() => { onTilesFailed?.(anyFailed); }, [anyFailed, onTilesFailed]);
   const project: Project = (lat, lng) => toScreen(view, lat, lng);
@@ -138,10 +142,9 @@ export default function TileMap({ children, overlay, controls, focus, onTilesFai
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
     onDoubleClick={e => { if ((e.target as Element).closest('button, a, .tb-fm-detail, .tb-fm-pin')) return; const r = boxRef.current!.getBoundingClientRect(); zoomTo(zoom + 1, e.clientX - r.left, e.clientY - r.top); }}
     onKeyDown={onKeyDown}>
+    {tiles.map(t => <img key={t.key} src={t.url} alt="" draggable={false} width={t.size} height={t.size}
+      style={{ left: t.x, top: t.y }} className="tb-tile" onError={() => setFailed(s => new Set(s).add(t.url))} />)}
     <svg width={size.width} height={size.height} aria-hidden={false}>
-      <rect width={size.width} height={size.height} className="tb-fm-ground" />
-      {tiles.map(t => <image key={t.key} href={t.url} x={t.x} y={t.y} width={256} height={256}
-        className="tb-tile" onError={() => setFailed(s => new Set(s).add(t.url))} />)}
       {children(project, view, wasDrag)}
     </svg>
     <div className="tb-tilemap-controls">
@@ -150,7 +153,10 @@ export default function TileMap({ children, overlay, controls, focus, onTilesFai
       <button onClick={() => apply({ ...view, center: CAMPUS_CENTER, zoom: DEFAULT_ZOOM })} aria-label="Reset to whole campus" title="Whole campus">⌂</button>
       {controls}
     </div>
-    <a className="tb-fm-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
+    {aerialFailed && <p className="tb-map-imagery-status" role="status">Aerial imagery unavailable here. Showing streets.</p>}
+    <a className="tb-fm-attribution" href={renderedBasemap === 'aerial' ? MARYLAND_IMAGERY : 'https://www.openstreetmap.org/copyright'} target="_blank" rel="noreferrer">
+      {renderedBasemap === 'aerial' ? 'Aerial imagery © MD iMAP, DoIT' : '© OpenStreetMap contributors'}
+    </a>
     {overlay}
   </div>;
 }

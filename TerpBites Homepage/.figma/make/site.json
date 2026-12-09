@@ -1,0 +1,10 @@
+{
+  "description": "Helps University of Maryland students find free food, leftovers, and campus events, reducing food waste and making it easier to enjoy campus.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

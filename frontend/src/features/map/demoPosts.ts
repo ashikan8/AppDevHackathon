@@ -11,11 +11,11 @@ export function demoPosts(now = Date.now()): FoodPost[] {
   };
   return [
     { ...base, id: 'demo-map-1', organization_name: 'Example coding club', title: 'Leftover pizza',
-      food_type: 'Pizza', building: 'Iribe Center', latitude: 38.9891, longitude: -76.9365,
+      food_type: 'Pizza', building: 'Iribe Center', latitude: null, longitude: null,
       estimated_servings: 12, dietary_tags: ['vegetarian option'], post_type: 'leftover',
       availability: 'available', starts_at: iso(-15), expires_at: iso(45) },
     { ...base, id: 'demo-map-2', organization_name: 'Example cultural association', title: 'Samosas after general meeting',
-      food_type: 'Snacks', building: 'Stamp Student Union', latitude: 38.9882, longitude: -76.9447,
+      food_type: 'Snacks', building: 'Stamp Student Union', latitude: null, longitude: null,
       estimated_servings: 30, dietary_tags: ['vegetarian', 'halal'], post_type: 'event',
       availability: 'low', starts_at: iso(-30), expires_at: iso(30) },
     { ...base, id: 'demo-map-3', organization_name: 'Example study group', title: 'Bagels and coffee',

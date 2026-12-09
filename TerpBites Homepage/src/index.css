@@ -1,0 +1,44 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Geist', 'Inter', system-ui, sans-serif;
+  --font-heading: 'Space Grotesk', 'Geist', system-ui, sans-serif;
+  --color-paper: #f8f7f4;
+  --color-ink: #101114;
+  --color-brand: #e21833;
+  --color-gold: #ffd200;
+  --color-muted: #575550;
+  --color-line: #e5e2db;
+}
+
+@utility flag-strip {
+  background: repeating-linear-gradient(135deg, #ffd200 0 10px, #101114 10px 20px, #ffd200 20px 30px, #e21833 30px 40px, #f8f7f4 40px 50px, #e21833 50px 60px);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
