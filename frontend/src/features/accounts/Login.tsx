@@ -1,10 +1,11 @@
 import './accounts.css';
 import './gate.css';
 import { useState, type FormEvent } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import campusPhoto from '../posts/images/figma-mckeldin.webp';
 import { useAuth } from './auth';
 import { ApiError } from '../../lib/api';
+import PasswordReset from './PasswordReset';
 
 type Mode = 'login' | 'register';
 
@@ -24,8 +25,12 @@ function submissionError(error: unknown, mode: Mode) {
 }
 
 /** Full-screen sign-in. Shown by <AuthGate> for every page while signed out. */
-export default function Login() {
- const { user, login, register } = useAuth();
+export default function Login({ onContinueAsGuest }: { onContinueAsGuest?: () => void }) {
+ const { user, login, register, logout } = useAuth();
+ const navigate = useNavigate();
+ const { hash } = useLocation();
+ const resetToken = new URLSearchParams(hash.slice(1)).get('reset');
+ const [forgot, setForgot] = useState(false);
  const [params] = useSearchParams();
  const [mode, setMode] = useState<Mode>(params.get('mode') === 'register' ? 'register' : 'login');
  const [email, setEmail] = useState('');
@@ -35,7 +40,7 @@ export default function Login() {
  const [error, setError] = useState('');
  const [busy, setBusy] = useState(false);
  const next = params.get('next');
- if (user) return <Navigate to={next && /^\/(?![\/\\])/.test(next) ? next : '/'} replace />;
+ if (user && resetToken === null && !forgot) return <Navigate to={next && /^\/(?![\/\\])/.test(next) ? next : '/'} replace />;
 
  function switchTo(nextMode: Mode) {
   if (busy || nextMode === mode) return;
@@ -84,6 +89,18 @@ export default function Login() {
   <section className="tg-auth-side">
    <div className="tg-auth-card">
     <span className="tg-brand tg-brand-dark" aria-hidden="true"><span className="tg-terp">Terp</span><span className="tg-bites">Bites</span></span>
+    {forgot || resetToken !== null ? (
+     <PasswordReset key={resetToken ?? 'request'} token={resetToken || null} initialEmail={email}
+      onRequestAgain={() => { setForgot(true); navigate('/login', { replace: true }); }}
+      onBack={(passwordChanged) => {
+       setForgot(false);
+       setPassword('');
+       setError('');
+       setMode('login');
+       if (resetToken !== null) navigate('/login', { replace: true });
+       if (passwordChanged && user) logout();
+      }} />
+    ) : <>
     <span className="ta-kicker ta-kicker-muted">{mode === 'login' ? 'Welcome back, Terp' : 'Join TerpBites'}</span>
     <h2>{mode === 'login' ? 'Log in to continue' : 'Create your account'}</h2>
     <p className="ta-muted tg-auth-sub">TerpBites is for the University of Maryland community. Use your UMD email.</p>
@@ -106,6 +123,7 @@ export default function Login() {
        {showPassword ? 'Hide password' : 'Show password'}
       </button>
      </div>
+     {mode === 'login' && <button type="button" className="ta-text-button" disabled={busy} onClick={() => { setPassword(''); setForgot(true); }}>Forgot password?</button>}
      {mode === 'register' && <small id="tg-password-hint">Use at least 8 characters.</small>}
      {error && <p role="alert" className="ta-error">{error}</p>}
      <button type="submit" className="ta-button ta-button-block" disabled={busy} style={{ marginTop: '.6rem' }}>
@@ -118,6 +136,10 @@ export default function Login() {
       {mode === 'login' ? 'Create an account' : 'Log in'}
      </button>
     </p>
+    {onContinueAsGuest && <button type="button" className="ta-button ta-button-block tg-guest-button" disabled={busy} onClick={onContinueAsGuest}>
+     Continue as guest
+    </button>}
+    </>}
    </div>
   </section>
  </div>;

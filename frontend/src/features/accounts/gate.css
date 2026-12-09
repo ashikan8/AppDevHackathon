@@ -80,3 +80,14 @@
  min-height: 44px;
  padding-inline: .25rem;
 }
+
+.tg-auth .tg-guest-button {
+ margin-top: .75rem;
+ background: transparent;
+ color: var(--ta-ink);
+ border-color: var(--ta-line);
+}
+
+.tg-auth .tg-guest-button:hover:not(:disabled) {
+ background: var(--ta-paper);
+}

@@ -1,14 +1,15 @@
 from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
 from psycopg.rows import dict_row
 
 from .settings import auth_settings as settings
 from .dependencies import CurrentActor, Db, get_role, require_officer
 from .schemas import (LoginRequest, Me, MemberAdd, MemberRead, OrganizationCreate, OrganizationRead,
-                      OrganizationUpdate, PasswordChange, ProfileUpdate, RegisterRequest, RoleUpdate,
+                      OrganizationUpdate, PasswordChange, PasswordResetConfirm, PasswordResetRequest, ProfileUpdate, RegisterRequest, RoleUpdate,
                       TokenResponse)
+from .password_reset import create_reset_token, decode_reset_token, limit_attempt, reset_origin, send_reset_email
 from .security import create_access_token, hash_password, verify_password
 
 router = APIRouter(tags=["accounts"])
@@ -95,6 +96,40 @@ def login(body: LoginRequest, conn: Db):
     if not verify_password(body.password, row[1] if row else None):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password")
     return _token_response(conn, row[0], row[2])
+
+
+@router.post("/auth/password-reset", status_code=202)
+def request_password_reset(body: PasswordResetRequest, request: Request, tasks: BackgroundTasks, conn: Db):
+    origin = reset_origin()
+    if origin is None:
+        raise HTTPException(503, "Password reset email is unavailable. Contact the TerpBites team.")
+    limit_attempt("request-ip", request.client.host if request.client else "", 15)
+    email = body.email.lower()
+    limit_attempt("request-email", email, 3)
+    row = conn.execute("SELECT id, token_version FROM users WHERE email = %s", (email,)).fetchone()
+    if row:
+        tasks.add_task(send_reset_email, email, origin, create_reset_token(*row))
+    return {"message": "If an account exists for that email, a reset link will be sent.",
+            "local_inbox": settings.reset_local_inbox}
+
+
+@router.post("/auth/password-reset/confirm", status_code=204)
+def confirm_password_reset(body: PasswordResetConfirm, request: Request, conn: Db):
+    limit_attempt("confirm-ip", request.client.host if request.client else "", 20)
+    actor = decode_reset_token(body.token)
+    invalid = HTTPException(400, "This reset link is invalid, expired, or already used. Request a new one.")
+    if actor is None:
+        raise invalid
+    user_id, version = actor
+    updated = conn.execute(
+        """UPDATE users SET password_hash = %s, token_version = token_version + 1
+           WHERE id = %s AND token_version = %s RETURNING id""",
+        (hash_password(body.new_password), user_id, version),
+    ).fetchone()
+    if updated is None:
+        raise invalid
+    conn.commit()
+    return Response(status_code=204)
 
 
 @router.post("/auth/logout-all", status_code=204)
