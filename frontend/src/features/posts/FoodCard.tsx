@@ -50,14 +50,38 @@ export default function FoodCard({ post, now = Date.now(), demo = false, saved, 
             <strong>{post.organization_name}</strong>
             <small>{post.post_type === 'event' ? 'Campus event' : 'Leftover food'} · {post.food_type}</small>
           </div>
-          <span className={'tb-status tb-status-' + status}>
+                 <span className={'tb-status tb-status-' + status}>
             <span className="tb-dot" />
-            {ended ? 'Ended' : status === 'upcoming' ? 'Upcoming' : <PostAvailability post={post} />}
+            {status === 'ended'
+              ? 'Ended'
+              : status === 'upcoming'
+                ? 'Upcoming'
+                : status === 'low'
+                  ? 'Running low'
+                  : 'Available'}
           </span>
         </div>
+
         <h3>{post.title}</h3>
-        <p className="tb-description">{longCopy && !open ? `${post.description.slice(0, 180).trim()}…` : post.description}</p>
-        {longCopy && <button type="button" className="tb-text-button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? 'Show less' : 'Show more'}</button>}
+
+        <p className="tb-description">
+          {longCopy && !open
+            ? `${post.description.slice(0, 180).trim()}…`
+            : post.description}
+        </p>
+
+        {longCopy && (
+          <button
+            type="button"
+            className="tb-text-button"
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? 'Show less' : 'Show more'}
+          </button>
+        )}
+
+        <PostAvailability post={post} demo={demo} />
       </div>
       {photo && !imageFailed && <img className="tb-drop-photo" src={photo.src} alt={photo.alt} loading="lazy" onError={() => setImageFailed(true)} />}
       <div className="tb-drop-meta">
