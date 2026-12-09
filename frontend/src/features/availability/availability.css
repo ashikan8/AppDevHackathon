@@ -110,3 +110,115 @@
   color: #666;
   margin: 6px 0 0;
 }
+
+.manage-food {
+  margin-top: 24px;
+  padding: 20px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+}
+
+.manage-food h3 {
+  margin-top: 0;
+  font-size: 18px;
+  color: #222;
+}
+
+.manage-food small {
+  color: #777;
+}
+
+.manage-food .report-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.manage-food button {
+  padding: 10px 16px;
+  border: 1px solid #a6192e;
+  border-radius: 8px;
+  background: white;
+  color: #a6192e;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.manage-food button:hover {
+  background: #a6192e;
+  color: white;
+}
+
+/* Student availability reporting */
+
+.post-availability .student-report {
+  margin-top: 12px;
+  padding: 14px;
+  background: #fafaf9;
+  border: 1px solid #e7e5e4;
+  border-radius: 12px;
+  color: #292524;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  font-size: 13px;
+}
+
+.student-report p {
+  margin: 0 0 6px;
+}
+
+.student-report small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: #78716c;
+  line-height: 1.5;
+}
+
+.student-report .report-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.student-report .report-buttons button {
+  padding: 8px 14px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.student-report button:nth-child(1) {
+  background: #edf7ef;
+  border-color: #c5dfcc;
+  color: #276749;
+}
+
+.student-report button:nth-child(2) {
+  background: #fff7e0;
+  border-color: #ead69b;
+  color: #92620b;
+}
+
+.student-report button:nth-child(3) {
+  background: #fff0f1;
+  border-color: #ebc2c8;
+  color: #a6192e;
+}
+
+.student-report .report-buttons button:hover {
+  filter: brightness(0.95);
+}
+
+.student-report .report-buttons button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
