@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DIETARY_PRESETS, FOOD_SUGGESTIONS, UMD_BUILDINGS } from './campus';
 import type { FoodPost } from './types';
+import { useAuth } from '../accounts/auth';
+import { createPost, getPost, updatePost, type PostInput } from './api';
 import { DEMO_ORG_ID, DEMO_ORG_NAME } from './mock';
 import { readDemoPosts, writeDemoPosts } from './demoStore';
 import './posts.css';
@@ -11,7 +13,7 @@ function localInput(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-function PostForm({ existing }: { existing?: FoodPost }) {
+function PostForm({ existing, demo, orgId }: { existing?: FoodPost; demo: boolean; orgId: string }) {
   const navigate = useNavigate();
   const [title, setTitle] = useState(existing?.title ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
@@ -26,6 +28,8 @@ function PostForm({ existing }: { existing?: FoodPost }) {
   const [starts, setStarts] = useState(() => localInput(existing ? new Date(existing.starts_at) : new Date()));
   const [expires, setExpires] = useState(() => localInput(existing ? new Date(existing.expires_at) : new Date(Date.now() + 60 * 60_000)));
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const dashboard = demo ? '/dashboard?mode=demo' : '/dashboard?org=' + encodeURIComponent(orgId);
 
   function toggleTag(tag: string) {
     setTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]);
@@ -37,8 +41,9 @@ function PostForm({ existing }: { existing?: FoodPost }) {
     setCustomTag('');
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     setError('');
     const start = new Date(starts);
     const end = new Date(expires);
@@ -51,12 +56,34 @@ function PostForm({ existing }: { existing?: FoodPost }) {
       return;
     }
     const count = servings === '' ? null : Number(servings);
-    if (count !== null && (!Number.isSafeInteger(count) || count < 0)) {
-      setError('Enter a non-negative whole number of estimated servings.');
+    if (count !== null && (!Number.isSafeInteger(count) || count < 0 || count > 2147483647)) {
+      setError('Enter a whole number of estimated servings between 0 and 2,147,483,647.');
       return;
     }
     const extra = customTag.trim();
     const dietary = [...new Set([...tags, ...(extra ? [extra] : [])])];
+    if (!demo) {
+      const payload: PostInput = {
+        organization_id: orgId,
+        title: title.trim(), description: description.trim(), food_type: food.trim(),
+        building: building.trim(), room: room.trim() || null, estimated_servings: count,
+        dietary_tags: dietary, allergen_info: allergens.trim() || null, post_type: kind,
+        visibility: existing?.visibility ?? 'public', starts_at: start.toISOString(), expires_at: end.toISOString(),
+      };
+      setBusy(true);
+      try {
+        if (existing) {
+          const { organization_id: _org, ...changes } = payload;
+          await updatePost(existing.id, changes);
+        } else {
+          await createPost(payload);
+        }
+        navigate(dashboard, { state: { notice: existing ? 'Food post updated.' : 'Food post published.' } });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not save food post.');
+      } finally { setBusy(false); }
+      return;
+    }
     const current = readDemoPosts();
     const previous = existing ? current.find((post) => post.id === existing.id && post.organization_id === DEMO_ORG_ID) : undefined;
     if (existing && !previous) {
@@ -90,7 +117,7 @@ function PostForm({ existing }: { existing?: FoodPost }) {
       post.longitude = null;
     }
     const persisted = writeDemoPosts(previous ? current.map((item) => item.id === post.id ? post : item) : [post, ...current]);
-    navigate('/dashboard', {
+    navigate(dashboard, {
       state: {
         notice: (existing ? 'Demo post updated.' : 'Demo post published.') + (persisted ? '' : ' Browser storage unavailable; changes last until reload.'),
       },
@@ -174,34 +201,51 @@ function PostForm({ existing }: { existing?: FoodPost }) {
       </section>
       {error && <p role="alert" className="tb-error">{error}</p>}
       <div className="tb-form-actions">
-        <Link className="tb-button tb-button-outline" to="/dashboard">Cancel</Link>
-        <button type="submit" className="tb-button">{existing ? 'Save demo changes' : 'Publish demo post'}</button>
+        <Link className="tb-button tb-button-outline" to={dashboard}>Cancel</Link>
+        <button type="submit" className="tb-button" disabled={busy}>{busy ? 'Saving…' : existing ? (demo ? 'Save demo changes' : 'Save changes') : (demo ? 'Publish demo post' : 'Publish food post')}</button>
       </div>
     </form>
   );
 }
 
 export default function CreatePost() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const { officerOrgs } = useAuth();
   const id = params.get('edit');
-  const post = id ? readDemoPosts().find((item) => item.id === id && item.organization_id === DEMO_ORG_ID) : undefined;
+  const demo = params.get('mode') === 'demo';
+  const selected = officerOrgs.find(o => o.organization_id === params.get('org')) ?? officerOrgs[0];
+  const [loaded, setLoaded] = useState<{ id: string; post: FoodPost } | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (demo || !id) return;
+    let cancelled = false;
+    setLoaded(null); setError(''); setLoading(true);
+    getPost(id).then(post => { if (!cancelled) setLoaded({ id, post }); })
+      .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Could not retrieve post'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [id, demo, attempt]);
+  const post = id ? (demo ? readDemoPosts().find(p => p.id === id && p.organization_id === DEMO_ORG_ID) : loaded?.id === id ? loaded.post : undefined) : undefined;
+  const orgId = demo ? DEMO_ORG_ID : post?.organization_id ?? selected?.organization_id;
+  const allowed = demo || (!!orgId && officerOrgs.some(o => o.organization_id === orgId));
+  const dashboard = demo ? '/dashboard?mode=demo' : '/dashboard' + (orgId ? '?org=' + encodeURIComponent(orgId) : '');
   return (
     <div className="tb-posts">
-      <Link className="tb-back" to="/dashboard">← Dashboard</Link>
+      <Link className="tb-back" to={dashboard}>← Dashboard</Link>
       <div className="tb-page-title">
         <span className="tb-kicker tb-muted">ORGANIZATION TOOLS</span>
         <h1>{id ? 'Edit food post' : 'Share food with campus'}</h1>
-        <p>Help students find food and reduce waste at your next event. Posts are public until they expire.</p>
+        <p>Help students find food and reduce waste at your next event. Public posts are visible until they expire or run out.</p>
       </div>
-      <p className="tb-notice">Local demo only · No real organization authentication or server publishing is enabled.</p>
-      {id && !post ? (
-        <div className="tb-empty">
-          <h2>Demo post not found</h2>
-          <Link to="/dashboard">Return to dashboard</Link>
-        </div>
-      ) : (
-        <PostForm key={id ?? 'new'} existing={post} />
-      )}
+      {demo ? <p className="tb-notice">Demo mode · No real food is published. Changes are local to this browser.</p> :
+        !id && officerOrgs.length > 0 && <section className="tb-form-section"><label>Posting as <select value={selected?.organization_id} onChange={e => setParams({ org: e.target.value })}>{officerOrgs.map(o => <option key={o.organization_id} value={o.organization_id}>{o.organization_name}</option>)}</select></label></section>}
+      {id && !demo && (loading || (!post && !error)) ? <div className="tb-empty" role="status">Loading food post…</div> :
+        id && !demo && error ? <div className="tb-empty" role="alert"><p>{error}</p><button className="tb-button" onClick={() => setAttempt(a => a+1)}>Retry</button></div> :
+        id && !post ? <div className="tb-empty"><h2>Post not found</h2><Link to={dashboard}>Return to dashboard</Link></div> :
+        !allowed || !orgId ? <div className="tb-empty"><h2>Organization officers only</h2><Link to="/account">Manage your organizations</Link></div> :
+        <PostForm key={`${demo}:${id ?? 'new'}:${orgId}`} existing={post} demo={demo} orgId={orgId} />}
     </div>
   );
 }
