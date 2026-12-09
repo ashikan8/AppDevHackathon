@@ -40,3 +40,16 @@ export function getOrganizationPosts(organizationId: string) {
     `/organizations/${organizationId}/posts`
   );
 }
+
+export interface ReportSummary {
+  available: number;
+  low: number;
+  gone: number;
+  total: number;
+}
+
+export function getReportSummary(postId: string) {
+  return api<ReportSummary>(
+    `/posts/${postId}/reports`
+  );
+}

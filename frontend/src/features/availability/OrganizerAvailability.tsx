@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../accounts/auth';
-import { updateAvailability } from './api';
-import type { Availability } from './api';
+import { updateAvailability, getReportSummary } from './api';
+import type { Availability, ReportSummary } from './api';
 import './availability.css';
 
 interface Props {
@@ -18,6 +18,32 @@ export default function OrganizerAvailability({
   const { user } = useAuth();
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [summary, setSummary] = useState<ReportSummary | null>(null);
+  const [reportError, setReportError] = useState('');
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    setSummary(null);
+    setReportError('');
+
+    if (user) {
+      getReportSummary(postId)
+        .then((data) => {
+          if (!cancelled) setSummary(data);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setReportError('Could not load student reports.');
+          }
+        });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [postId, user, refresh]);
 
   async function handleUpdate(status: Availability) {
     setSaving(true);
@@ -40,6 +66,59 @@ export default function OrganizerAvailability({
 
   return (
     <div className="organizer-availability">
+
+      <div className="student-feedback">
+        <h3>Student feedback</h3>
+
+        {reportError && <p role="alert">{reportError}</p>}
+
+        {!summary && !reportError && user && (
+          <p>Loading student reports...</p>
+        )}
+
+        {!user && <p>Sign in to view reports.</p>}
+
+        {summary && (
+          <>
+            <div className="feedback-counts">
+              <div className="feedback-available">
+                <strong>{summary.available}</strong>
+                <span>Still plenty</span>
+              </div>
+
+              <div className="feedback-low">
+                <strong>{summary.low}</strong>
+                <span>Running low</span>
+              </div>
+
+              <div className="feedback-gone">
+                <strong>{summary.gone}</strong>
+                <span>All gone</span>
+              </div>
+            </div>
+
+            <p>
+              {summary.total === 0
+                ? 'No student reports yet.'
+                : `${summary.total} student reports`}
+            </p>
+          </>
+        )}
+
+        <small>
+          Advisory feedback only. Reports may be outdated.
+          Organizers control official availability.
+        </small>
+
+        <button
+          type="button"
+          disabled={!user}
+          onClick={() => setRefresh((value) => value + 1)}
+        >
+          Refresh reports
+        </button>
+      </div>
+
       <h3>Update food status</h3>
       <p>Current status: <strong>{availability}</strong></p>
 

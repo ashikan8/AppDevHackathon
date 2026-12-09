@@ -114,3 +114,44 @@ def analytics(
     require_officer(actor, organization_id)
 
     return get_analytics(conn, organization_id)
+
+@router.get("/posts/{post_id}/reports")
+def get_report_summary(
+    post_id: UUID,
+    actor: Actor = Depends(require_actor),
+    conn=Depends(get_connection),
+):
+    with conn.cursor() as cursor:
+        cursor.execute(
+            "SELECT organization_id FROM posts WHERE id = %s",
+            (post_id,),
+        )
+
+        post = cursor.fetchone()
+
+        if post is None:
+            raise HTTPException(404, "Post not found")
+
+        require_officer(actor, post[0])
+
+        cursor.execute(
+            """
+            SELECT
+                COUNT(*) FILTER (WHERE availability = 'available'),
+                COUNT(*) FILTER (WHERE availability = 'low'),
+                COUNT(*) FILTER (WHERE availability = 'gone'),
+                COUNT(*)
+            FROM availability_reports
+            WHERE post_id = %s
+            """,
+            (post_id,),
+        )
+
+        available, low, gone, total = cursor.fetchone()
+
+    return {
+        "available": available,
+        "low": low,
+        "gone": gone,
+        "total": total,
+    }
