@@ -63,3 +63,20 @@
  .tg-auth-photo h1{font-size:2rem}
  .tg-auth-card .tg-brand{display:none}
 }
+
+.tg-password-field {
+ display: flex;
+ align-items: center;
+ gap: .5rem;
+}
+
+.tg-auth .tg-password-field input {
+ width: 100%;
+ min-width: 0;
+}
+
+.tg-auth .tg-password-field button {
+ flex-shrink: 0;
+ min-height: 44px;
+ padding-inline: .25rem;
+}
