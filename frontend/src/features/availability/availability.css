@@ -222,3 +222,59 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Organizer student feedback summary */
+.student-feedback {
+  background: #fafaf9;
+  border: 1px solid #e7e5e4;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.feedback-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.feedback-counts > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px 4px;
+  border-radius: 8px;
+}
+
+.feedback-counts strong {
+  font-size: 24px;
+}
+
+.feedback-counts span {
+  font-size: 12px;
+}
+
+.feedback-available {
+  background: #edf7ef;
+  color: #276749;
+}
+
+.feedback-low {
+  background: #fff7e0;
+  color: #92620b;
+}
+
+.feedback-gone {
+  background: #fff0f1;
+  color: #a6192e;
+}
+
+.student-feedback small {
+  display: block;
+  color: #78716c;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
