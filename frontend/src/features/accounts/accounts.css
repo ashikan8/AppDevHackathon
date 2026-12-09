@@ -100,3 +100,31 @@
  .ta-row-actions{width:100%;justify-content:flex-start}
  .ta-inline{flex-direction:column;align-items:stretch}
 }
+
+.ta-club-directory > input { width: 100%; }
+.ta-directory-heading {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: baseline;
+ justify-content: space-between;
+ gap: .4rem 1rem;
+ margin-top: 1.2rem;
+}
+.ta-directory-heading a { font-size: .85rem; }
+.ta-campus-match {
+ display: flex;
+ flex: 1;
+ align-items: center;
+ min-width: 0;
+ gap: .7rem;
+ padding: .2rem 0;
+ text-decoration: none;
+}
+.ta-campus-match:hover strong { text-decoration: underline; }
+.ta-club-logo {
+ flex: 0 0 38px;
+ object-fit: contain;
+ background: white;
+ border: 1px solid var(--ta-line);
+ border-radius: 8px;
+}

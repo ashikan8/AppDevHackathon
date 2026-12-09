@@ -1,10 +1,11 @@
 import './accounts.css';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, json } from '../../lib/api';
 import { useAuth } from './auth';
 import type { Organization, TokenResponse } from './types';
 import { initials } from './format';
+import OrganizationDirectory from './OrganizationDirectory';
 
 export default function Account() {
  const { user, logout, refresh, setSession } = useAuth();
@@ -103,24 +104,4 @@ function CreateOrganization({ onCreated }: { onCreated: (id: string) => void }) 
   {error && <p role="alert" className="ta-error">{error}</p>}
   <div className="ta-actions"><button className="ta-button">Create organization</button><button type="button" className="ta-button ta-button-outline" onClick={() => setOpen(false)}>Cancel</button></div>
  </form>;
-}
-
-function OrganizationDirectory() {
- const [orgs, setOrgs] = useState<Organization[]>([]);
- const [q, setQ] = useState('');
- useEffect(() => {
-  const t = setTimeout(() => { api<Organization[]>('/organizations' + (q ? '?q=' + encodeURIComponent(q) : '')).then(setOrgs).catch(() => setOrgs([])); }, 250);
-  return () => clearTimeout(t);
- }, [q]);
- return <section className="ta-section">
-  <h2>Find organizations</h2>
-  <input type="search" aria-label="Search organizations" placeholder="Search organizations…" value={q} onChange={e => setQ(e.target.value)} />
-  {orgs.length === 0
-   ? <div className="ta-empty" style={{ marginTop: '.8rem' }}><p>No organizations found.</p></div>
-   : <ul className="ta-list">{orgs.map(o => <li key={o.id} className="ta-row">
-    <span className="ta-avatar" aria-hidden="true">{initials(o.name)}</span>
-    <div className="ta-row-main"><Link to={'/organizations/' + o.id}>{o.name}</Link><small>{o.member_count} member{o.member_count === 1 ? '' : 's'} · {o.join_policy === 'open' ? 'Open to join' : 'Invite only'}</small></div>
-    {o.my_role && <span className={'ta-pill ta-pill-' + o.my_role}>{o.my_role}</span>}
-   </li>)}</ul>}
- </section>;
 }
